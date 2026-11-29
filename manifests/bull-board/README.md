@@ -5,7 +5,8 @@ only, behind Authelia's two-factor login). It runs the official `ghcr.io/felixmo
 image, which finds queues itself: every `<prefix>:<queue>:meta` key under the prefixes in
 `BULL_BOARD_PREFIX` (`deployment.yaml`), rescanned every 30 seconds. A new queue under a known
 prefix shows up without a restart. A new prefix has to be added to that list, since it takes no
-wildcards.
+wildcards, and the pod restarted after the ConfigMap syncs (it reads the list only at startup):
+`kubectl -n bull-board rollout restart deploy/bull-board`.
 
 | Prefix                                         | Owner                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------ |
@@ -14,6 +15,8 @@ wildcards.
 | `notifications-queue`                          | notifications-service and its clients                              |
 | `transcription-worker-queue`                   | transcription-worker on the mini and its clients                   |
 | `ffmpeg-worker-queue`                          | ffmpeg-worker on the mini and its clients                          |
+| `janktm-service-queue`                         | janktm-service (`album-scan`, `album-reprocess`, `album-complete`) |
+| `backups-worker-queue`                         | backups-worker and its clients (`backup-queue`)                    |
 | `tungsten-queue`, `ruby-queue`, `silver-queue` | other projects                                                     |
 
 Infisical's own queues (prefix `bull`) are left out on purpose.

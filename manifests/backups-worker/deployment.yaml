@@ -1,0 +1,63 @@
+# Non-secret settings. Secrets (and the AWS bucket and region) come from Infisical; see README.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backups-worker-env
+  namespace: backups
+data:
+  # Straight into Deep Archive, rather than STANDARD and a lifecycle transition (a request less).
+  BACKUP_STORAGE_CLASS: DEEP_ARCHIVE
+  # Memory is about BACKUP_CONCURRENCY × (BACKUP_PART_CONCURRENCY + 1) × BACKUP_PART_SIZE_MIB:
+  # 2 × 5 × 16MiB = 160MiB of buffers at most.
+  BACKUP_CONCURRENCY: "2"
+  BACKUP_PART_SIZE_MIB: "16"
+  BACKUP_PART_CONCURRENCY: "4"
+---
+# Copies objects from production Garage (the NAS) into AWS, one BullMQ job per object (queued as
+# flow children by apps like janktm-service, under the backups-worker-queue prefix in the shared
+# Redis). It streams each object through memory and never writes to disk. No HTTP server, so no
+# Service or probes: BullMQ notices a dead worker by its stalled jobs and retries them.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backups-worker
+  namespace: backups
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backups-worker
+  template:
+    metadata:
+      labels:
+        app: backups-worker
+    spec:
+      # Shutting down waits for running uploads (a big video can take minutes over Tailscale). One
+      # cut off is retried from the start; S3 drops its unfinished parts by the bucket's lifecycle
+      # rule.
+      terminationGracePeriodSeconds: 300
+      containers:
+        - name: backups-worker
+          image: ghcr.io/wuguishifu/universe/backups-worker:latest
+          env:
+            - name: ENVIRONMENT
+              value: production
+          # In secretsPaths order (universe platform/backups/worker/environment-config.json): a key
+          # in a later source wins. The ConfigMap is last, so its settings win over Infisical.
+          envFrom:
+            - secretRef:
+                name: backups-worker-redis
+            - secretRef:
+                name: backups-worker-s3
+            - secretRef:
+                name: backups-worker-postgres
+            - secretRef:
+                name: backups-worker-secrets
+            - configMapRef:
+                name: backups-worker-env
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi

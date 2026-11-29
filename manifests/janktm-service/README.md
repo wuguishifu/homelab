@@ -13,7 +13,8 @@ It's reachable from the tailnet at `https://janktm.wuguishifu.dev`, and in-clust
 `/api/version` needs `Authorization: Bearer <API_TOKEN>`.
 
 Its queues use the `janktm-service-queue` prefix (in Bull Board); the ffmpeg jobs are under
-`ffmpeg-worker-queue`.
+`ffmpeg-worker-queue`. Each upload's original is also backed up into AWS by backups-worker
+(`backups-worker-queue`), and a `record-backup` job here saves where the copy went to Convex.
 
 Image Updater pins the `janktm-service` image's digest, so publishing a new image (merging to
 universe `main`, or **Deploy Server App** → `projects/janktm/service`) rolls it out.
@@ -30,7 +31,7 @@ wins:
 | `/platform/s3`             | `janktm-service-s3`       | `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` |
 | `/platform/redis`          | `janktm-service-redis`    | `REDIS_URL`                                                                                   |
 | `/platform/convex/app`     | `janktm-service-convex`   | `CONVEX_URL`                                                                                  |
-| `/projects/janktm/service` | `janktm-service-secrets`  | `API_TOKEN`, `JANKTM_CONVEX_SECRET`                                                           |
+| `/projects/janktm/service` | `janktm-service-secrets`  | `API_TOKEN`, `JANKTM_CONVEX_SECRET`, `ALBUM_BACKUP_BUCKET`                                    |
 
 - `/platform/s3` is production Garage (`https://s3.wuguishifu.dev`, the NAS), the same key the
   ffmpeg worker uses: the worker reads originals and writes derivatives with it, so both have to
@@ -40,6 +41,10 @@ wins:
   `redis.wuguishifu.dev`): flows only work within one Redis.
 - `JANKTM_CONVEX_SECRET` is a random string (`openssl rand -hex 32`) that must match the prod
   deployment's env var.
+- `ALBUM_BACKUP_BUCKET` is the AWS bucket uploaded originals are backed up into (at the same keys),
+  by backups-worker (`manifests/backups-worker`). It must be in the worker's `BACKUP_BUCKETS`.
+  Without it, the service falls back on local Garage's `janktm-album-backups`, which the worker
+  refuses, so every backup would fail.
 
 ## Before the first deploy
 
@@ -69,6 +74,11 @@ curl -s -H "Authorization: Bearer $API_TOKEN" https://janktm.wuguishifu.dev/api/
 # regenerate derivatives, e.g. every video's hover loop after changing its preset
 curl -s -X POST -H "Authorization: Bearer $API_TOKEN" -H 'content-type: application/json' \
   -d '{"kind":"video","derivatives":["hover"]}' https://janktm.wuguishifu.dev/api/items/reprocess
+
+# queue backups again: every failed one, or these items whatever their status
+curl -s -X POST -H "Authorization: Bearer $API_TOKEN" -H 'content-type: application/json' \
+  -d '{"failed":true}' https://janktm.wuguishifu.dev/api/backups/retry
+curl -s -H "Authorization: Bearer $API_TOKEN" https://janktm.wuguishifu.dev/api/backups/retry/<retryId>
 
 kubectl -n janktm-service logs -f deploy/janktm-service
 ```
