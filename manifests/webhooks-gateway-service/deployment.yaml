@@ -1,0 +1,53 @@
+# Receives development webhooks at https://webhooks-gateway.wuguishifu.dev/webhooks/<service>/...
+# and forwards each one to every dev instance registered for <service>, wherever on the tailnet it
+# runs. The registry and the forward queue are in the shared Redis, so the pod itself is stateless.
+# Settings all come from Infisical; see README.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webhooks-gateway-service
+  namespace: webhooks-gateway-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: webhooks-gateway-service
+  template:
+    metadata:
+      labels:
+        app: webhooks-gateway-service
+    spec:
+      containers:
+        - name: webhooks-gateway-service
+          image: ghcr.io/wuguishifu/universe/webhooks-gateway-service:latest
+          env:
+            - name: ENVIRONMENT
+              value: production
+          # In secretsPaths order (universe platform/webhooks-gateway/service/environment-config.json):
+          # a key in a later source wins.
+          envFrom:
+            - secretRef:
+                name: webhooks-gateway-service-redis
+            - secretRef:
+                name: webhooks-gateway-service-secrets
+          ports:
+            - name: http
+              containerPort: 3014
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3014
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3014
+            initialDelaySeconds: 5
+            periodSeconds: 10

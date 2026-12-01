@@ -1,0 +1,55 @@
+# webhooks-gateway-service's secrets, one per Infisical path in the app's secretsPaths
+# (universe platform/webhooks-gateway/service/environment-config.json). The shared /platform/* groups
+# are synced into this namespace rather than copied into the app's own path; see
+# manifests/webhooks-gateway-service/README.md.
+apiVersion: secrets.infisical.com/v1alpha1
+kind: InfisicalSecret
+metadata:
+  name: webhooks-gateway-service-redis
+  namespace: infisical-operator-system
+spec:
+  hostAPI: https://infisical.wuguishifu.dev/api
+  syncConfig:
+    resyncInterval: 60s
+
+  authentication:
+    universalAuth:
+      credentialsRef:
+        secretName: infisical-machine-identity
+        secretNamespace: infisical-operator-system
+      secretsScope:
+        projectSlug: universe
+        envSlug: prod
+        secretsPath: /platform/redis
+        recursive: false
+
+  managedSecretReference:
+    secretName: webhooks-gateway-service-redis
+    secretNamespace: webhooks-gateway-service
+    secretType: Opaque
+---
+apiVersion: secrets.infisical.com/v1alpha1
+kind: InfisicalSecret
+metadata:
+  name: webhooks-gateway-service-secrets
+  namespace: infisical-operator-system
+spec:
+  hostAPI: https://infisical.wuguishifu.dev/api
+  syncConfig:
+    resyncInterval: 60s
+
+  authentication:
+    universalAuth:
+      credentialsRef:
+        secretName: infisical-machine-identity
+        secretNamespace: infisical-operator-system
+      secretsScope:
+        projectSlug: universe
+        envSlug: prod
+        secretsPath: /platform/webhooks-gateway/service
+        recursive: false
+
+  managedSecretReference:
+    secretName: webhooks-gateway-service-secrets
+    secretNamespace: webhooks-gateway-service
+    secretType: Opaque
