@@ -1,0 +1,64 @@
+# finance-web's backend (finance-web is on Vercel): links institutions through Plaid, keeps their
+# encrypted access tokens, balances and transactions in the `finance` schema of the `universe`
+# database, and syncs them every 6 hours. Every route but /api/health and /api/version needs a
+# Convex Auth JWT from a user with the `finance` grant. Settings all come from Infisical; see
+# README.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finance-service
+  namespace: finance-service
+spec:
+  replicas: 1
+  # The 6-hourly sync runs in-process, so a second pod would sync every item a second time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: finance-service
+  template:
+    metadata:
+      labels:
+        app: finance-service
+    spec:
+      containers:
+        - name: finance-service
+          image: ghcr.io/wuguishifu/universe/finance-service:latest
+          env:
+            - name: ENVIRONMENT
+              value: production
+          # In secretsPaths order (universe projects/finance/service/environment-config.json): a
+          # key in a later source wins.
+          envFrom:
+            - secretRef:
+                name: finance-service-postgres
+            - secretRef:
+                name: finance-service-common
+            # CONVEX_URL and CONVEX_SITE_URL; not a secretsPath, since locally they come from
+            # hasConvex.
+            - secretRef:
+                name: finance-service-convex
+            - secretRef:
+                name: finance-service-secrets
+          ports:
+            - name: http
+              containerPort: 3013
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              # An item's first sync holds up to two years of its transactions.
+              memory: 384Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3013
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3013
+            initialDelaySeconds: 5
+            periodSeconds: 10

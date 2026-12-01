@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Image Updater writes its digest override to .argocd-source-finance-service.yaml alongside this.
+# No Ingress: finance-service.wuguishifu.dev is a Cloudflare Tunnel route straight to the Service,
+# behind Cloudflare Access (README.md).
+resources:
+  - deployment.yaml
+  - service.yaml

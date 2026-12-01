@@ -1,0 +1,15 @@
+# The Cloudflare Tunnel route for finance-web points here:
+# http://finance-service.finance-service.svc.cluster.local:80.
+apiVersion: v1
+kind: Service
+metadata:
+  name: finance-service
+  namespace: finance-service
+spec:
+  selector:
+    app: finance-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3013
+      protocol: TCP
