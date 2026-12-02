@@ -1,4 +1,5 @@
-# In-cluster only: callers use http://analytics-service.analytics-service.svc.cluster.local.
+# In-cluster callers use http://analytics-service.analytics-service.svc.cluster.local; on the
+# tailnet it's https://analytics-service.wuguishifu.dev (ingress.yaml).
 apiVersion: v1
 kind: Service
 metadata:

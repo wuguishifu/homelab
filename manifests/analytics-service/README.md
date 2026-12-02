@@ -1,8 +1,9 @@
 # analytics-service
 
 analytics-service (universe `platform/analytics/service`) takes tracking events from other
-universe services and writes them to the `universe` database. It's in-cluster only, at
-`http://analytics-service.analytics-service.svc.cluster.local`, with no Ingress or tunnel route.
+universe services and writes them to the `universe` database. In-cluster callers use
+`http://analytics-service.analytics-service.svc.cluster.local`; on the tailnet it's at
+`https://analytics-service.wuguishifu.dev` (Traefik Ingress, no tunnel route).
 
 Image Updater pins the `analytics-service` image's digest, so publishing a new image
 (**Deploy Server App** → `analytics/service` in universe) rolls it out.

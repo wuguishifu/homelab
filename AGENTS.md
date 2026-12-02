@@ -68,7 +68,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   thermo-automation/         # Deployment, Service and tailnet Ingress for thermo-automation
   jankbot/                   # jankbot-core, jankbot-stitcher and the jankbot-gateway Deployments
   media-tools/               # media-tools Deployment (hostPath /opt/media-tools) and how to mount it
-  analytics-service/         # Deployment + in-cluster Service for analytics-service
+  analytics-service/         # Deployment, Service and tailnet Ingress for analytics-service
   internet-monitor/          # Deployment + ConfigMap for internet-monitor
   clipper-service/           # Deployment, Service and tailnet Ingress for clipper-service
   janktm-service/            # Deployment, Service and tailnet Ingress for janktm-service
