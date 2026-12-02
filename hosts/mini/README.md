@@ -43,7 +43,7 @@ Everything lives in `~/.homelab/` on the mini: `repo/` (this repo), `services/<n
 | `config.env`   | Non-secret app settings. Can use `$SERVICE_DATA` (the service's data dir)                 |
 | `service.env`  | Host-side settings: Infisical location and secret paths (`INFISICAL_PATHS` for the app and `pre-start.sh`, `PRE_START_INFISICAL_PATHS` for `pre-start.sh` only), `EXIT_TIMEOUT`, hook settings |
 | `Brewfile`     | System dependencies (`brew bundle`)                                                       |
-| `pre-start.sh` | Optional; runs before every start, with the secrets (both sets), `service.env` and `config.env` (transcription-worker syncs its models and diarizer here) |
+| `pre-start.sh` | Optional; runs before every start, with the secrets (both sets), `service.env` and `config.env` (transcription-worker syncs its models and diarizer here, embeddings-worker its embedder and model) |
 
 ## Deploying
 
@@ -103,3 +103,11 @@ bash ~/.homelab/repo/hosts/mini/reconcile.sh           # reconcile now instead o
   each job downloads its inputs from S3 (garage) into `$SERVICE_DATA/work`, runs its ffmpeg steps
   and uploads the outputs. Callers use universe's ffmpeg client. ffmpeg itself is Homebrew's
   `ffmpeg-full` (keg-only, so `config.env` points at its bin).
+- **embeddings-worker**: text embeddings for semantic search (Qwen3-Embedding 0.6B 8-bit on MLX)
+  as a BullMQ worker. Like the others it takes jobs from sol's Redis and listens on no ports; it
+  needs nothing but Redis. Callers use universe's embeddings client. The worker keeps the embedder
+  (a uv-managed Python env) running as a child process, so the model loads once. `pre-start.sh`
+  installs that env from the release and downloads the model, which is public, at
+  `EMBEDDING_MODEL_REVISION` (`service.env`). When bumping the revision, change `EMBEDDING_MODEL`
+  in `config.env` too: consumers compare it to decide when to re-embed, and `pre-start.sh` refuses
+  to start if the two disagree.
