@@ -32,6 +32,21 @@ CREATE DATABASE universe OWNER universe;
 `universe` owns the database, so it can run migrations. Services currently connect as the same
 role.
 
+### pgvector
+
+The `insights` schema stores vectors with pgvector, which the Bitnami image ships but which isn't a
+trusted extension: only a superuser can create it, and `universe` isn't one. Create it once, as
+`postgres`, before the migration that needs it (`0009_insights`) runs; that migration's
+`CREATE EXTENSION IF NOT EXISTS vector` is then a no-op:
+
+```sql
+\c universe
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+Without it, the migration Job fails with `permission denied to create extension "vector"` and the
+app stays Degraded until it's created and the Job is deleted (ArgoCD recreates it).
+
 ### Optional: a runtime role without DDL
 
 To keep services from changing the schema, give them a role that can only read and write rows in

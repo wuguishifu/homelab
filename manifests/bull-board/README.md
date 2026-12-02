@@ -19,6 +19,7 @@ wildcards, and the pod restarted after the ConfigMap syncs (it reads the list on
 | `janktm-service-queue`                         | janktm-service (`album-scan`, `album-reprocess`, `album-complete`) |
 | `backups-worker-queue`                         | backups-worker and its clients (`backup-queue`)                    |
 | `webhooks-gateway-queue`                       | webhooks-gateway-service (`webhooks-gateway-forward`)              |
+| `insights-discord-bot-queue`                   | insights-discord-bot (`store-embeddings`, flow parents)            |
 | `tungsten-queue`, `ruby-queue`, `silver-queue` | other projects                                                     |
 
 Infisical's own queues (prefix `bull`) are left out on purpose.

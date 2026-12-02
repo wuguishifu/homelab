@@ -53,6 +53,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       mcp-service.yaml       # universe mcp-service (MCP server for claude.ai/Claude Code; public at mcp.wuguishifu.dev)
       finance-service.yaml   # universe finance-service (Plaid; finance-web's backend; uses the `universe` database)
       webhooks-gateway-service.yaml # universe webhooks-gateway-service (fans dev webhooks out to registered dev instances; public at webhooks-gateway.wuguishifu.dev)
+      insights-discord-bot.yaml # universe insights-discord-bot (indexes Discord messages for semantic search; namespace `insights`; uses the `universe` database)
       cloudflared.yaml       # Cloudflare Tunnel connector
       redash.yaml            # Redash at redash.wuguishifu.dev (uses the `redash` database)
       beszel.yaml            # Beszel resource monitoring for sol at beszel.wuguishifu.dev
@@ -76,6 +77,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   mcp-service/               # Deployment and Service for mcp-service (public through the Cloudflare Tunnel)
   finance-service/           # Deployment and Service for finance-service (Cloudflare Tunnel, behind Access)
   webhooks-gateway-service/  # Deployment and Service for webhooks-gateway-service (public through the Cloudflare Tunnel)
+  insights-discord-bot/      # Deployment + ConfigMap for insights-discord-bot (no HTTP server beyond probes)
   cloudflared/               # Cloudflare Tunnel connector Deployment
   redash/                    # Redash server, scheduler and worker, Service and tailnet Ingress
   beszel/                    # Beszel hub (UI + metric history) and the agent on sol's host network
@@ -103,7 +105,7 @@ Apps deploy in waves to respect dependencies:
 | 2    | argocd-config, infisical, infisical-operator                                                                                                                                                                                                         |
 | 3    | infisical-secrets, media-tools                                                                                                                                                                                                                       |
 | 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service                                                                                                                    |
-| 5    | garage-webui (depends on garage), analytics-service, internet-monitor, clipper-service, janktm-service, backups-worker, thermo-automation, finance-service, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
+| 5    | garage-webui (depends on garage), analytics-service, internet-monitor, clipper-service, janktm-service, backups-worker, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
 
 ## Secrets Architecture
 

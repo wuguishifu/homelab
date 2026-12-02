@@ -1,0 +1,78 @@
+# Non-secret settings. Secrets come from Infisical; see README.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: insights-discord-bot-env
+  namespace: insights
+data:
+  # The in-cluster analytics-service.
+  ANALYTICS_SERVICE_BASE_URL: "http://analytics-service.analytics-service.svc.cluster.local"
+  # Must match EMBEDDING_MODEL of embeddings-worker on the mini
+  # (hosts/mini/services/embeddings-worker/config.env). Change both together: the bot refuses
+  # vectors from any other model, and its sweep fills in the new model's vectors.
+  EMBEDDING_MODEL: "Qwen3-Embedding-0.6B-8bit@407ad23"
+---
+# Indexes Discord messages from whitelisted channels into the `insights` schema and embeds them
+# through embeddings-worker. Its HTTP server only serves health probes, so there's no Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insights-discord-bot
+  namespace: insights
+spec:
+  replicas: 1
+  # One gateway connection per bot: two pods would both index every message and both sweep.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: insights-discord-bot
+  template:
+    metadata:
+      labels:
+        app: insights-discord-bot
+    spec:
+      # Lets in-flight store-embeddings jobs finish; anything unfinished is retried from Redis, and
+      # messages sent while it's down are caught up on the next start.
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: insights-discord-bot
+          image: ghcr.io/wuguishifu/universe/insights-discord-bot:latest
+          env:
+            - name: ENVIRONMENT
+              value: production
+          # In secretsPaths order (universe projects/insights/discord-bot/environment-config.json):
+          # a key in a later source wins. The ConfigMap is last, so its settings win over Infisical.
+          envFrom:
+            - secretRef:
+                name: insights-discord-bot-analytics-client
+            - secretRef:
+                name: insights-discord-bot-postgres
+            - secretRef:
+                name: insights-discord-bot-redis
+            - secretRef:
+                name: insights-discord-bot-secrets
+            - configMapRef:
+                name: insights-discord-bot-env
+          ports:
+            - containerPort: 3015
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              # discord.js caches the servers' members (Server Members intent); embedding happens
+              # on the mini.
+              memory: 768Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3015
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3015
+            initialDelaySeconds: 5
+            periodSeconds: 10
