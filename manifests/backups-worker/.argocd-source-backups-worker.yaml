@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/backups-worker@sha256:02c383d09a185839a060c3bf237c4a152ef83af0844698b42da843f0e19a29e4
+  - ghcr.io/wuguishifu/universe/backups-worker@sha256:cc216bc61548c4c00cdff5b216416b2eaccb447e5500ac5435c9c982b05608d8
