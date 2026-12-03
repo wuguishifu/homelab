@@ -44,6 +44,8 @@ spec:
           # key in a later source wins. The ConfigMap is last, so its settings win over Infisical.
           envFrom:
             - secretRef:
+                name: janktm-service-postgres
+            - secretRef:
                 name: janktm-service-s3
             - secretRef:
                 name: janktm-service-redis
