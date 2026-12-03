@@ -60,7 +60,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       forgejo.yaml           # Forgejo private git hosting at git.wuguishifu.dev (uses the `forgejo` database)
 
 manifests/                   # Kubernetes manifests applied by ArgoCD apps
-  argocd-config/             # ArgoCD ingress, insecure mode, and SSO (argocd-cm, argocd-rbac-cm)
+  argocd-config/             # ArgoCD ingress, insecure mode, SSO (argocd-cm, argocd-rbac-cm), health checks and alerts (argocd-notifications-cm)
   coredns-config/            # coredns-custom: in-cluster rewrites for *.wuguishifu.dev names (redis, postgres, auth)
   authelia/                  # Authelia config, Deployment, tailnet Ingress and the forward-auth Middleware
   cert-manager-config/       # ClusterIssuer (letsencrypt-prod, Cloudflare DNS-01)
@@ -142,3 +142,27 @@ The machine identity that allows the operator to authenticate with Infisical is 
 2. Add manifests to `manifests/<app-name>/` if using files from this repo, or point directly at a Helm chart
 3. If the app needs secrets, add an `InfisicalSecret` to `manifests/infisical-secrets/` and the secret value to Infisical
 4. Push — ArgoCD handles the rest
+
+## Alerts
+
+ArgoCD Notifications pushes to the phones through notifications-service (universe's `alerts`
+channel) when an app stays Degraded or Missing for 3 minutes, or a sync fails. It covers every
+Application through `defaultTriggers`, so a new app needs nothing. The triggers and templates are in
+`manifests/argocd-config/argocd-notifications-cm.yaml`; the token comes from
+`manifests/infisical-secrets/argocd-notifications.yaml`.
+
+A Deployment or StatefulSet that finished rolling out and then lost pods (a crash loop, a failing
+probe) is Degraded because of the health checks in `manifests/argocd-config/argocd-cm.yaml`; the
+built-in checks call it Progressing. A rollout that never becomes available is Degraded after its
+`progressDeadlineSeconds` (10 minutes by default), so a bad deploy alerts about 13 minutes in. If
+notifications-service itself is down, nothing is sent.
+
+To check a trigger or template without waiting for a real outage (the `.json` is an `Application`,
+e.g. from `kubectl -n argocd get application <app> -o json` with `.status.health` edited):
+
+```sh
+argocd admin notifications trigger run on-unhealthy <app or app.json> \
+  --config-map manifests/argocd-config/argocd-notifications-cm.yaml
+argocd admin settings resource-overrides health <deployment.json> \
+  --argocd-cm-path manifests/argocd-config/argocd-cm.yaml
+```

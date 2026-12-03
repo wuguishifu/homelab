@@ -1,0 +1,81 @@
+# ArgoCD Notifications (the argocd-notifications-controller from install.yaml) sends a push to the
+# phones through notifications-service, on universe's `alerts` channel, when an app stays
+# Degraded or Missing, or a sync fails. defaultTriggers applies to every Application, so a new app
+# needs no annotation. Owning the ConfigMap means owning all of it; install.yaml's copy is empty.
+#
+# Degraded includes crash loops only because of the health checks in argocd-cm.yaml. The token is
+# in argocd-notifications-secret (manifests/infisical-secrets/argocd-notifications.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/component: notifications-controller
+    app.kubernetes.io/name: argocd-notifications-controller
+    app.kubernetes.io/part-of: argocd
+data:
+  context: |
+    argocdUrl: https://argocd.wuguishifu.dev
+
+  # notifications-service's POST /api/notifications (universe platform/notifications/contracts).
+  # In-cluster, so this keeps working when the tailnet or the Ingress doesn't.
+  service.webhook.notifications: |
+    url: http://notifications-service.notifications-service.svc.cluster.local/api/notifications
+    headers:
+      - name: Authorization
+        value: Bearer $NOTIFICATIONS_SERVICE_API_TOKEN
+      - name: Content-Type
+        value: application/json
+
+  # collapseId makes a newer alert for the same app replace the older one on the phone. toJson
+  # quotes and escapes the values, since operation messages can hold quotes and newlines.
+  template.app-unhealthy: |
+    webhook:
+      notifications:
+        method: POST
+        body: |
+          {
+            "channel": "alerts",
+            "source": "argocd",
+            "priority": "high",
+            "title": {{ printf "%s is %s" .app.metadata.name .app.status.health.status | toJson }},
+            "body": {{ printf "%s since %s, in namespace %s." .app.status.health.status .app.status.health.lastTransitionTime .app.spec.destination.namespace | toJson }},
+            "url": {{ printf "%s/applications/argocd/%s" .context.argocdUrl .app.metadata.name | toJson }},
+            "collapseId": {{ printf "argocd-%s" .app.metadata.name | toJson }}
+          }
+  template.app-sync-failed: |
+    webhook:
+      notifications:
+        method: POST
+        body: |
+          {
+            "channel": "alerts",
+            "source": "argocd",
+            "priority": "high",
+            "title": {{ printf "%s failed to sync" .app.metadata.name | toJson }},
+            "body": {{ .app.status.operationState.message | toJson }},
+            "url": {{ printf "%s/applications/argocd/%s?operation=true" .context.argocdUrl .app.metadata.name | toJson }},
+            "collapseId": {{ printf "argocd-%s" .app.metadata.name | toJson }}
+          }
+
+  # Waits 3 minutes so a pod restarting once or a slow rollout doesn't alert; it only fires once the
+  # app has stayed Degraded or Missing that long. A trigger fires again only after its condition
+  # has been false, so an app that stays down alerts once.
+  trigger.on-unhealthy: |
+    - description: Application has been Degraded or Missing for 3 minutes
+      when: >-
+        app.status.health.status in ['Degraded', 'Missing'] &&
+        app.status.health.lastTransitionTime != nil &&
+        time.Now().Sub(time.Parse(app.status.health.lastTransitionTime)).Minutes() >= 3
+      send: [app-unhealthy]
+  # oncePer: one alert per revision, rather than one per selfHeal retry.
+  trigger.on-sync-failed: |
+    - description: Application syncing has failed
+      when: app.status.operationState != nil && app.status.operationState.phase in ['Error', 'Failed']
+      oncePer: app.status.operationState?.syncResult?.revision
+      send: [app-sync-failed]
+
+  defaultTriggers: |
+    - on-unhealthy
+    - on-sync-failed

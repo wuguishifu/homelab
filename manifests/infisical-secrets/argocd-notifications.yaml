@@ -1,0 +1,38 @@
+# notifications-service's client credentials for ArgoCD Notifications, read as
+# $NOTIFICATIONS_SERVICE_API_TOKEN by manifests/argocd-config/argocd-notifications-cm.yaml. It's the
+# shared /platform/notifications/client group every caller of notifications-service lists (see
+# manifests/notifications-service/README.md); NOTIFICATIONS_SERVICE_URL comes along unused, since
+# the webhook uses the in-cluster Service.
+#
+# The controller only reads a Secret with this exact name. install.yaml creates it empty; the
+# operator updates a Secret that already exists rather than failing, so it takes this one over.
+# The labels match install.yaml's, and the operator copies them onto the Secret.
+apiVersion: secrets.infisical.com/v1alpha1
+kind: InfisicalSecret
+metadata:
+  name: argocd-notifications-secret
+  namespace: infisical-operator-system
+  labels:
+    app.kubernetes.io/component: notifications-controller
+    app.kubernetes.io/name: argocd-notifications-controller
+    app.kubernetes.io/part-of: argocd
+spec:
+  hostAPI: https://infisical.wuguishifu.dev/api
+  syncConfig:
+    resyncInterval: 60s
+
+  authentication:
+    universalAuth:
+      credentialsRef:
+        secretName: infisical-machine-identity
+        secretNamespace: infisical-operator-system
+      secretsScope:
+        projectSlug: universe
+        envSlug: prod
+        secretsPath: /platform/notifications/client
+        recursive: false
+
+  managedSecretReference:
+    secretName: argocd-notifications-secret
+    secretNamespace: argocd
+    secretType: Opaque

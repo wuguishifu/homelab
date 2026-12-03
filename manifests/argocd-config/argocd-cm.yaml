@@ -1,6 +1,8 @@
 # Managed here so SSO is in Git. Owning the ConfigMap means owning all of it, so the
-# resource.* keys below are copied from the argocd-cm in ArgoCD's install.yaml (v3.3); re-copy them
-# when upgrading ArgoCD. The admin account stays enabled as a fallback for when Authelia is down.
+# resource.customizations.ignoreResourceUpdates.* and resource.exclusions keys below are copied from
+# the argocd-cm in ArgoCD's install.yaml (v3.3); re-copy them when upgrading ArgoCD. The
+# resource.customizations.health.* keys are ours (see their comment). The admin account stays
+# enabled as a fallback for when Authelia is down.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -22,6 +24,117 @@ data:
     requestedScopes: [openid, profile, email, groups]
     enableUserInfoGroups: true
     userInfoPath: /api/oidc/userinfo
+
+  # (ArgoCD's Lua sandbox has no string library, so messages are built with "..".)
+  # The built-in Deployment and StatefulSet checks, ported from gitops-engine's
+  # health_deployment.go and health_statefulset.go (v3.3; re-check them when upgrading ArgoCD), with
+  # one change: a workload that finished rolling out and then lost pods (a crash loop, a failing
+  # probe) is Degraded, where the built-in check calls it Progressing until the next rollout.
+  # on-unhealthy in argocd-notifications-cm.yaml alerts on Degraded, so without this a pod that
+  # starts crash looping after a good deploy would never alert. A rollout that never becomes
+  # available still turns Degraded through progressDeadlineSeconds, as before.
+  resource.customizations.health.apps_Deployment: |
+    local hs = {}
+    local spec = obj.spec or {}
+    local status = obj.status or {}
+    if spec.paused == true then
+      hs.status = "Suspended"
+      hs.message = "Deployment is paused"
+      return hs
+    end
+    if (obj.metadata.generation or 0) > (status.observedGeneration or 0) then
+      hs.status = "Progressing"
+      hs.message = "Waiting for rollout to finish: observed deployment generation less than desired generation"
+      return hs
+    end
+    local progressing = nil
+    for _, c in ipairs(status.conditions or {}) do
+      if c.type == "Progressing" then
+        progressing = c
+      end
+    end
+    local replicas = spec.replicas or 1
+    local updated = status.updatedReplicas or 0
+    local current = status.replicas or 0
+    local available = status.availableReplicas or 0
+    if progressing ~= nil and progressing.reason == "ProgressDeadlineExceeded" then
+      hs.status = "Degraded"
+      hs.message = "Deployment \"" .. obj.metadata.name .. "\" exceeded its progress deadline"
+      return hs
+    end
+    if updated < replicas then
+      hs.status = "Progressing"
+      hs.message = "Waiting for rollout to finish: " .. updated .. " out of " .. replicas .. " new replicas have been updated..."
+      return hs
+    end
+    if current > updated then
+      hs.status = "Progressing"
+      hs.message = "Waiting for rollout to finish: " .. (current - updated) .. " old replicas are pending termination..."
+      return hs
+    end
+    if available < updated then
+      -- The controller only sets NewReplicaSetAvailable once every replica is updated and
+      -- available, so these went down after the rollout finished.
+      if progressing ~= nil and progressing.reason == "NewReplicaSetAvailable" then
+        hs.status = "Degraded"
+        hs.message = (updated - available) .. " of " .. updated .. " replicas are unavailable"
+        return hs
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for rollout to finish: " .. available .. " of " .. updated .. " updated replicas are available..."
+      return hs
+    end
+    hs.status = "Healthy"
+    return hs
+  resource.customizations.health.apps_StatefulSet: |
+    local hs = {}
+    local spec = obj.spec or {}
+    local status = obj.status or {}
+    local observed = status.observedGeneration or 0
+    if observed == 0 or (obj.metadata.generation or 0) > observed then
+      hs.status = "Progressing"
+      hs.message = "Waiting for statefulset spec update to be observed..."
+      return hs
+    end
+    local replicas = spec.replicas or 1
+    local ready = status.readyReplicas or 0
+    if ready < replicas then
+      -- Matching revisions mean no rolling update is under way, so these went down after one.
+      if status.currentRevision ~= nil and status.currentRevision == status.updateRevision then
+        hs.status = "Degraded"
+        hs.message = (replicas - ready) .. " of " .. replicas .. " pods are not ready"
+        return hs
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for " .. (replicas - ready) .. " pods to be ready..."
+      return hs
+    end
+    local strategy = spec.updateStrategy or {}
+    local updated = status.updatedReplicas or 0
+    if strategy.type == "RollingUpdate" and strategy.rollingUpdate ~= nil then
+      local partition = strategy.rollingUpdate.partition
+      if partition ~= nil and updated < replicas - partition then
+        hs.status = "Progressing"
+        hs.message = "Waiting for partitioned roll out to finish: " .. updated .. " out of " .. (replicas - partition) .. " new pods have been updated..."
+        return hs
+      end
+      hs.status = "Healthy"
+      hs.message = "partitioned roll out complete: " .. updated .. " new pods have been updated..."
+      return hs
+    end
+    if strategy.type == "OnDelete" then
+      hs.status = "Healthy"
+      hs.message = "statefulset has " .. ready .. " ready pods"
+      return hs
+    end
+    if status.updateRevision ~= status.currentRevision then
+      hs.status = "Progressing"
+      hs.message = "waiting for statefulset rolling update to complete " .. updated .. " pods at revision " .. tostring(status.updateRevision) .. "..."
+      return hs
+    end
+    hs.status = "Healthy"
+    hs.message = "statefulset rolling update complete " .. (status.currentReplicas or 0) .. " pods at revision " .. tostring(status.currentRevision) .. "..."
+    return hs
 
   resource.customizations.ignoreResourceUpdates.ConfigMap: |
     jqPathExpressions:
