@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/internet-monitor-service@sha256:3df0dd06034db5d3d799ad716f569b736f356bed43e04afd4a1ae2118d4b6b38
+  - ghcr.io/wuguishifu/universe/internet-monitor-service@sha256:05df862c54e90e8482addae65e793b2a5bd6a5a1938749c3d921b46b3bf8a524
