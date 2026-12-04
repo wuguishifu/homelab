@@ -35,9 +35,10 @@ The server is reachable over Tailscale only — no inbound ports are open. DNS f
     - ../components/luna
   ```
 
-Every `Application` also carries a `node: sol` or `node: luna` label saying where its pods run, so
-the ArgoCD UI can filter by machine (**Labels** in the Applications sidebar, e.g. `node=luna`). The
-label only describes; the component is what places the pods, so keep the two in step.
+An app's `Application` lives under `apps/luna/` and carries a `node: luna` label (sol's apps: `apps/sol/`
+and `node: sol`), so the ArgoCD UI can filter by machine (**Labels** in the Applications sidebar,
+e.g. `node=luna`). The folder and label only describe; the component is what places the pods, so
+keep all three in step.
 
 The nodes talk to each other over Tailscale (each node's `node-ip` is its Tailscale IP and flannel
 runs on `tailscale0`), because luna isn't always on sol's LAN. That leaves pods an MTU of 1230,
@@ -52,7 +53,7 @@ all on luna). Joining a node is in `BOOTSTRAP.md`, "Adding a node".
 ```plaintext
 apps/                        # ArgoCD Application resources (App-of-Apps pattern, recursive)
   root.yaml                  # Applied once manually — discovers all apps/ recursively
-  sol/                       # All apps (destination: kubernetes.default.svc)
+  sol/                       # Apps whose pods run on sol (see Nodes)
     certs/
       cert-manager.yaml
       cert-manager-config.yaml
@@ -66,29 +67,32 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       pgadmin.yaml
       bull-board.yaml        # Bull Board UI for the BullMQ queues in the shared Redis at bull.wuguishifu.dev
       databases-backup.yaml
-      universe-db.yaml       # Runs universe monorepo drizzle migrations on the `universe` database
     system/
       argocd-config.yaml
       coredns-config.yaml
       authelia.yaml          # SSO at auth.wuguishifu.dev (uses the `authelia` database)
     homelab/
-      thermo-automation.yaml # universe thermo-automation-service (Daikin thermostats; uses the `universe` database)
-      jankbot.yaml           # jankbot Discord bot (core, stitcher, and one gateway per voice bot)
-      media-tools.yaml       # ffmpeg/ffprobe/yt-dlp in /opt/media-tools on luna, for other apps to mount
-      analytics-service.yaml # universe analytics-service (uses the `universe` database)
       internet-monitor.yaml  # universe internet-monitor (records ISP outages via analytics-service)
-      clipper-service.yaml   # universe clipper-service (finds moments in Medal clips with Gemini)
-      janktm-service.yaml    # universe janktm-service (janktm photo album: scans Garage into Convex, queues ffmpeg on the mini)
-      backups-worker.yaml    # universe backups-worker (copies Garage objects into AWS Deep Archive; namespace `backups`)
       notifications-service.yaml # universe notifications-service (push notifications to phones; notifications.wuguishifu.dev)
-      mcp-service.yaml       # universe mcp-service (MCP server for claude.ai/Claude Code; public at mcp.wuguishifu.dev)
-      finance-service.yaml   # universe finance-service (Plaid; finance-web's backend; uses the `universe` database)
-      webhooks-gateway-service.yaml # universe webhooks-gateway-service (fans dev webhooks out to registered dev instances; public at webhooks-gateway.wuguishifu.dev)
-      insights-discord-bot.yaml # universe insights-discord-bot (indexes Discord messages for semantic search; namespace `insights`; uses the `universe` database)
       cloudflared.yaml       # Cloudflare Tunnel connector
       redash.yaml            # Redash at redash.wuguishifu.dev (uses the `redash` database)
       beszel.yaml            # Beszel resource monitoring for sol at beszel.wuguishifu.dev
       forgejo.yaml           # Forgejo private git hosting at git.wuguishifu.dev (uses the `forgejo` database)
+  luna/                      # Apps whose pods run on luna; same cluster, so also destination: kubernetes.default.svc
+    databases/
+      universe-db.yaml       # Runs universe monorepo drizzle migrations on the `universe` database
+    homelab/
+      thermo-automation.yaml # universe thermo-automation-service (Daikin thermostats; uses the `universe` database)
+      jankbot.yaml           # jankbot Discord bot (core, stitcher, and one gateway per voice bot)
+      media-tools.yaml       # ffmpeg/ffprobe/yt-dlp in /opt/media-tools on luna, for other apps to mount
+      analytics-service.yaml # universe analytics-service (uses the `universe` database)
+      clipper-service.yaml   # universe clipper-service (finds moments in Medal clips with Gemini)
+      janktm-service.yaml    # universe janktm-service (janktm photo album: scans Garage into Convex, queues ffmpeg on the mini)
+      backups-worker.yaml    # universe backups-worker (copies Garage objects into AWS Deep Archive; namespace `backups`)
+      mcp-service.yaml       # universe mcp-service (MCP server for claude.ai/Claude Code; public at mcp.wuguishifu.dev)
+      finance-service.yaml   # universe finance-service (Plaid; finance-web's backend; uses the `universe` database)
+      webhooks-gateway-service.yaml # universe webhooks-gateway-service (fans dev webhooks out to registered dev instances; public at webhooks-gateway.wuguishifu.dev)
+      insights-discord-bot.yaml # universe insights-discord-bot (indexes Discord messages for semantic search; namespace `insights`; uses the `universe` database)
 
 manifests/                   # Kubernetes manifests applied by ArgoCD apps
   components/luna/           # Kustomize component that puts an app's Deployments and Jobs on luna
@@ -170,7 +174,7 @@ The machine identity that allows the operator to authenticate with Infisical is 
 
 ## Adding a New App
 
-1. Add a Kubernetes `Application` manifest to `apps/sol/`, using `destination.server: https://kubernetes.default.svc`
+1. Add a Kubernetes `Application` manifest to `apps/sol/` or `apps/luna/` (by where it runs), using `destination.server: https://kubernetes.default.svc` either way
 2. Add manifests to `manifests/<app-name>/` if using files from this repo, or point directly at a Helm chart
 3. If the app needs secrets, add an `InfisicalSecret` to `manifests/infisical-secrets/` and the secret value to Infisical
 4. Label the `Application` with `node: sol` or `node: luna`, and if it's luna, add the luna component (see Nodes above)
