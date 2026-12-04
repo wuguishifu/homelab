@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/universe-db-migrations@sha256:0849d1a076684d6d1327f4b27c027d515729893d1fd52830037b98b7290bc70c
+  - ghcr.io/wuguishifu/universe/universe-db-migrations@sha256:f9a178205f6a95b0b5b75d811fe85bf77d49562b843ae331a11b2c8e883f2a80
