@@ -19,6 +19,11 @@ spec:
           args:
             - tunnel
             - --no-autoupdate
+            # Not QUIC: pod traffic crosses Tailscale between nodes, so pods get an MTU of 1230,
+            # and QUIC's initial packets (1280 bytes) don't fit, so the tunnel never connects.
+            # HTTP/2 runs over TCP, which adapts to the MTU.
+            - --protocol
+            - http2
             - --metrics
             - 0.0.0.0:2000
             - run

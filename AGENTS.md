@@ -36,7 +36,8 @@ The server is reachable over Tailscale only — no inbound ports are open. DNS f
   ```
 
 The nodes talk to each other over Tailscale (each node's `node-ip` is its Tailscale IP and flannel
-runs on `tailscale0`), because luna isn't always on sol's LAN. Ingress stays on sol: Traefik and
+runs on `tailscale0`), because luna isn't always on sol's LAN. That leaves pods an MTU of 1230,
+which is too small for QUIC, so anything in a pod that speaks QUIC (cloudflared) has to use TCP. Ingress stays on sol: Traefik and
 cloudflared don't tolerate the taint, so traffic for an app on luna goes through sol and then over
 Tailscale to luna. That's one extra hop, which costs very little. A `hostPath` is per node, so an
 app that mounts one has to run on the same node as whatever fills it (media-tools and its users are

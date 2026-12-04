@@ -240,7 +240,8 @@ sudo reboot
 ```
 
 Reboot rather than restarting k3s: the pod MTU drops from 1450 to 1230 (`tailscale0`'s 1280 minus
-VXLAN's 50), and pods only pick up the new MTU when they're recreated. Afterwards, check that
+VXLAN's 50), and pods only pick up the new MTU when they're recreated. QUIC doesn't work from a pod
+at that MTU (its first packets are 1280 bytes), which is why cloudflared uses `--protocol http2`. Afterwards, check that
 `kubectl get node sol -o wide` shows `100.110.46.33` and that ArgoCD apps come back Healthy. If
 `argocd-repo-server` crashloops, delete its pod.
 
