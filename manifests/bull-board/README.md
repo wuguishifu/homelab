@@ -15,7 +15,7 @@ wildcards, and the pod restarted after the ConfigMap syncs (it reads the list on
 | `notifications-queue`                          | notifications-service and its clients                              |
 | `transcription-worker-queue`                   | transcription-worker on the mini and its clients                   |
 | `ffmpeg-worker-queue`                          | ffmpeg-worker on the mini and its clients                          |
-| `embeddings-worker-queue`                      | embeddings-worker on the mini and its clients                      |
+| `embeddings-worker-queue`                      | embeddings-worker and embeddings-image-worker on the mini, clients |
 | `janktm-service-queue`                         | janktm-service (`album-scan`, `album-reprocess`, `album-complete`) |
 | `backups-worker-queue`                         | backups-worker and its clients (`backup-queue`)                    |
 | `webhooks-gateway-queue`                       | webhooks-gateway-service (`webhooks-gateway-forward`)              |

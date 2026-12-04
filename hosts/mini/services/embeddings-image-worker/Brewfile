@@ -1,0 +1,2 @@
+# System dependencies for embeddings-image-worker, installed by reconcile.sh with `brew bundle`.
+brew "uv" # installs the embedder's Python environment (pre-start.sh)

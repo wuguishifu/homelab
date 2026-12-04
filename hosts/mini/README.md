@@ -104,10 +104,24 @@ bash ~/.homelab/repo/hosts/mini/reconcile.sh           # reconcile now instead o
   and uploads the outputs. Callers use universe's ffmpeg client. ffmpeg itself is Homebrew's
   `ffmpeg-full` (keg-only, so `config.env` points at its bin).
 - **embeddings-worker**: text embeddings for semantic search (Qwen3-Embedding 0.6B 8-bit on MLX)
-  as a BullMQ worker. Like the others it takes jobs from sol's Redis and listens on no ports; it
-  needs nothing but Redis. Callers use universe's embeddings client. The worker keeps the embedder
-  (a uv-managed Python env) running as a child process, so the model loads once. `pre-start.sh`
-  installs that env from the release and downloads the model, which is public, at
-  `EMBEDDING_MODEL_REVISION` (`service.env`). When bumping the revision, change `EMBEDDING_MODEL`
-  in `config.env` too: consumers compare it to decide when to re-embed, and `pre-start.sh` refuses
-  to start if the two disagree.
+  as a BullMQ worker, in its `text` role (`embeddings-queue`). Like the others it takes jobs from
+  sol's Redis and listens on no ports; it needs nothing but Redis. Callers use universe's
+  embeddings client. The worker keeps the embedder (a uv-managed Python env) running as a child
+  process, so the model loads once. `pre-start.sh` installs that env from the release and downloads
+  the model, which is public, at `EMBEDDING_MODEL_REVISION` (`service.env`). When bumping the
+  revision, change `EMBEDDING_MODEL` in `config.env` too: consumers compare it to decide when to
+  re-embed, and `pre-start.sh` refuses to start if the two disagree.
+- **embeddings-image-worker**: the same release as embeddings-worker, in its `image` role
+  (`embeddings-image-queue`): image embeddings with Qwen3-VL-Embedding 2B (bfloat16), and the text
+  queries that search them. Keep its `release` in step with embeddings-worker's, since both serve
+  the one embeddings client. It reads the images from S3 (production Garage) with the shared
+  universe key in `/platform/s3`, like the other workers. `pre-start.sh` installs the
+  embedder with its `vision` extra and downloads the model's weights, tokenizer, image processor
+  config and chat template. It holds ~4.3GB of weights, and `EMBEDDER_MEMORY_LIMIT_MB` keeps MLX's
+  cache from growing past ~6GB. `EMBEDDING_IMAGE_MAX_PIXELS` is part of the model's version (the
+  worker reports it in `model`), so changing it means consumers re-embed every image.
+
+  Before its first start, create the `insights-images` bucket on production Garage and grant the
+  `/platform/s3` key read and write on it (`garage bucket allow --read --write insights-images
+  --key <that key>`; see `GARAGE.md` for the commands). insights-discord-bot (which makes the
+  copies) and janktm-service (which signs thumbnail URLs) use the same key.
