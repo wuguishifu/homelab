@@ -26,18 +26,21 @@ Infisical `universe` project, `prod` environment. The app reads the same paths a
 Convex's URL, each synced to its own Secret and loaded in this order, so a key in a later path
 wins:
 
-| Path                       | Secret                    | Keys                                                                                          |
-| -------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
-| `/platform/postgres`       | `janktm-service-postgres` | `UNIVERSE_DB_CONNECTION_STRING`                                                               |
-| `/platform/s3`             | `janktm-service-s3`       | `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` |
-| `/platform/redis`          | `janktm-service-redis`    | `REDIS_URL`                                                                                   |
-| `/platform/convex/app`     | `janktm-service-convex`   | `CONVEX_URL`                                                                                  |
-| `/projects/janktm/service` | `janktm-service-secrets`  | `API_TOKEN`, `JANKTM_CONVEX_SECRET`, `ALBUM_BACKUP_BUCKET`                                    |
+| Path                       | Secret                    | Keys                                                                                                                |
+| -------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `/platform/postgres`       | `janktm-service-postgres` | `UNIVERSE_DB_CONNECTION_STRING`                                                                                     |
+| `/platform/s3`             | `janktm-service-s3`       | `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` |
+| `/platform/redis`          | `janktm-service-redis`    | `REDIS_URL`                                                                                                         |
+| `/platform/convex/app`     | `janktm-service-convex`   | `CONVEX_URL`                                                                                                        |
+| `/projects/janktm/service` | `janktm-service-secrets`  | `API_TOKEN`, `JANKTM_CONVEX_SECRET`, `ALBUM_BACKUP_BUCKET`                                                          |
 
 - `/platform/s3` is production Garage (`https://s3.wuguishifu.dev`, the NAS), the same key the
   ffmpeg worker uses: the worker reads originals and writes derivatives with it, so both have to
   see the same buckets. The key needs read on `janktm-album` and read + write on
   `janktm-album-derived` (the service deletes replaced derivatives).
+- `S3_PUBLIC_ENDPOINT` is the same Garage through its public ingress
+  (`https://s3-public.wuguishifu.dev`). Image search signs the URLs it hands the browser for it,
+  since `S3_ENDPOINT` is only reachable on the tailnet.
 - `REDIS_URL` must be the Redis the ffmpeg worker uses (sol's, which it reaches as
   `redis.wuguishifu.dev`): flows only work within one Redis.
 - `JANKTM_CONVEX_SECRET` is a random string (`openssl rand -hex 32`) that must match the prod
