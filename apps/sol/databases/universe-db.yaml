@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: databases
+    node: luna
   annotations:
     # After infisical-secrets (its connection string comes from Infisical); apps that use the
     # universe database go in a later wave.

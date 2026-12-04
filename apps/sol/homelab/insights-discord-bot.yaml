@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: luna
   annotations:
     # Uses the `universe` database (the insights schema), so after its migrations.
     argocd.argoproj.io/sync-wave: "5"

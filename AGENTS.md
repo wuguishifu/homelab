@@ -35,6 +35,10 @@ The server is reachable over Tailscale only — no inbound ports are open. DNS f
     - ../components/luna
   ```
 
+Every `Application` also carries a `node: sol` or `node: luna` label saying where its pods run, so
+the ArgoCD UI can filter by machine (**Labels** in the Applications sidebar, e.g. `node=luna`). The
+label only describes; the component is what places the pods, so keep the two in step.
+
 The nodes talk to each other over Tailscale (each node's `node-ip` is its Tailscale IP and flannel
 runs on `tailscale0`), because luna isn't always on sol's LAN. That leaves pods an MTU of 1230,
 which is too small for QUIC, so anything in a pod that speaks QUIC (cloudflared) has to use TCP. Ingress stays on sol: Traefik and
@@ -169,7 +173,7 @@ The machine identity that allows the operator to authenticate with Infisical is 
 1. Add a Kubernetes `Application` manifest to `apps/sol/`, using `destination.server: https://kubernetes.default.svc`
 2. Add manifests to `manifests/<app-name>/` if using files from this repo, or point directly at a Helm chart
 3. If the app needs secrets, add an `InfisicalSecret` to `manifests/infisical-secrets/` and the secret value to Infisical
-4. If it's a side project, put it on luna (see Nodes above)
+4. Label the `Application` with `node: sol` or `node: luna`, and if it's luna, add the luna component (see Nodes above)
 5. Push — ArgoCD handles the rest
 
 ## Alerts

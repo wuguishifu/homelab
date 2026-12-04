@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: luna
   annotations:
     # Before the apps that mount its binaries (jankbot-stitcher, in wave 4).
     argocd.argoproj.io/sync-wave: "3"

@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: luna
   annotations:
     # With the other universe services: it writes dead letters to the `universe` database, so it
     # waits for universe-db's migrations.

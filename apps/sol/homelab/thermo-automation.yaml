@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: luna
   annotations:
     # After universe-db's migrations (wave 4), since its tables are in the `universe` database.
     argocd.argoproj.io/sync-wave: "5"

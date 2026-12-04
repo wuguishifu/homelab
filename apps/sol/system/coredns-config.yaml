@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: system
+    node: sol
   annotations:
     argocd.argoproj.io/sync-wave: "1"
   finalizers:

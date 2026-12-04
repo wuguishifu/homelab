@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: luna
   annotations:
     argocd.argoproj.io/sync-wave: "4"
     argocd-image-updater.argoproj.io/image-list: "core=ghcr.io/wuguishifu/universe/jankbot-core:latest,gateway=ghcr.io/wuguishifu/universe/jankbot-gateway:latest,stitcher=ghcr.io/wuguishifu/universe/jankbot-stitcher:latest"

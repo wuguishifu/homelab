@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: sol
   annotations:
     argocd.argoproj.io/sync-wave: "4"
     argocd-image-updater.argoproj.io/image-list: "web=ghcr.io/wuguishifu/backup-manager/web:latest, k8s-adapter=ghcr.io/wuguishifu/backup-manager/k8s-adapter:latest"

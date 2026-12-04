@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: sol
   annotations:
     # After redis and infisical-secrets; it doesn't use the `universe` database.
     argocd.argoproj.io/sync-wave: "4"

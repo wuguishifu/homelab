@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   labels:
     group: homelab
+    node: luna
   annotations:
     # With the other universe services. It needs the ffmpeg worker on the mini (hosts/mini) to make
     # anything, but scans and the API work without it.
