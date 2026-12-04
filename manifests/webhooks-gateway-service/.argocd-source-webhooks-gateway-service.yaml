@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/webhooks-gateway-service@sha256:79616ffb7881e9b7e9416f3cd0cf873398db2cac124eb6a5cd88022820aa3909
+  - ghcr.io/wuguishifu/universe/webhooks-gateway-service@sha256:73d216a638baef418109bd06d30eadece62020fa48719847a7d698278c342412
