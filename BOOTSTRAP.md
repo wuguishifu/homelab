@@ -38,11 +38,22 @@ kubectl get nodes
 
 ```sh
 kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -n argocd --server-side --force-conflicts \
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.3.19/manifests/install.yaml
 
 # Wait for ArgoCD to be ready
 kubectl -n argocd wait --for=condition=available deployment/argocd-server --timeout=120s
 ```
+
+ArgoCD isn't managed by ArgoCD: its version is whatever was last applied here, so it's pinned rather
+than `stable`. To upgrade, run the same `kubectl apply` with the new version (and update it here);
+check `kubectl diff -n argocd --server-side --force-conflicts -f <url>` first. Server-side apply
+leaves the `data` that `argocd-config` sets in `argocd-cm` and the other ConfigMaps alone, where a
+client-side apply would wipe it until ArgoCD syncs it back.
+
+Stay on v3.3.7 or later: before that, the repo-server's `copyutil` init container ran `ln -s`, which
+fails when sol reboots (the pod's volumes survive, so the link already exists), leaving
+`argocd-repo-server` crashlooping and every app showing `connection refused` on port 8081.
 
 ## 4. Create bootstrap secrets
 
