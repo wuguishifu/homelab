@@ -11,9 +11,16 @@ data:
   # (hosts/mini/services/embeddings-worker/config.env). Change both together: the bot refuses
   # vectors from any other model, and its sweep fills in the new model's vectors.
   EMBEDDING_MODEL: "Qwen3-Embedding-0.6B-8bit@407ad23"
+  # The model embeddings-image-worker on the mini reports: its EMBEDDING_MODEL
+  # (hosts/mini/services/embeddings-image-worker/config.env) plus `#px` and its
+  # EMBEDDING_IMAGE_MAX_PIXELS. Change them together, as with EMBEDDING_MODEL.
+  IMAGE_EMBEDDING_MODEL: "Qwen3-VL-Embedding-2B@9f2f7e7#px524288"
+  # Where the bot copies images (master and thumbnail each) for the image worker to read: the
+  # insights-images bucket in production Garage, which /platform/s3's key can read and write.
+  IMAGES_BUCKET: "insights-images"
 ---
-# Indexes Discord messages from whitelisted channels into the `insights` schema and embeds them
-# through embeddings-worker. Its HTTP server only serves health probes, so there's no Service.
+# Indexes Discord messages from whitelisted channels into the `insights` schema, copies their
+# images to S3, and embeds both through the embeddings workers. Its HTTP server only serves health probes, so there's no Service.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -51,6 +58,8 @@ spec:
             - secretRef:
                 name: insights-discord-bot-redis
             - secretRef:
+                name: insights-discord-bot-s3
+            - secretRef:
                 name: insights-discord-bot-secrets
             - configMapRef:
                 name: insights-discord-bot-env
@@ -61,8 +70,8 @@ spec:
               cpu: 50m
               memory: 192Mi
             limits:
-              # discord.js caches the servers' members (Server Members intent); embedding happens
-              # on the mini.
+              # discord.js caches the servers' members (Server Members intent), and the image copier
+              # decodes up to 4 images at once; embedding happens on the mini.
               memory: 768Mi
           livenessProbe:
             httpGet:
