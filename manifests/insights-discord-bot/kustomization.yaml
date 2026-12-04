@@ -3,3 +3,6 @@ kind: Kustomization
 # Image Updater writes its digest override to .argocd-source-insights-discord-bot.yaml alongside this.
 resources:
   - deployment.yaml
+# On luna, the side-project node (see "Nodes" in AGENTS.md).
+components:
+  - ../components/luna

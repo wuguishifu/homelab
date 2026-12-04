@@ -2,8 +2,9 @@
 
 [media-tools](https://github.com/wuguishifu/media-tools) provides static `ffmpeg` and `ffprobe`, and
 `yt-dlp`, for other apps, so they don't each bundle their own. On start it copies them into
-`/opt/media-tools` on sol (a `hostPath`), then keeps running to update yt-dlp daily, since old
-yt-dlp versions stop working with YouTube quickly. Image Updater pins the image's digest, so
+`/opt/media-tools` on luna (a `hostPath`), then keeps running to update yt-dlp daily, since old
+yt-dlp versions stop working with YouTube quickly. A `hostPath` is per node, so an app that mounts
+it has to run on luna too (`components: [../components/luna]`). Image Updater pins the image's digest, so
 publishing a new release (its **Release** workflow) updates ffmpeg too.
 
 ## Using the binaries in an app
@@ -38,5 +39,5 @@ Used by: `jankbot-stitcher` (`manifests/jankbot`), `clipper-service` (`manifests
 
 ```sh
 sudo kubectl -n media-tools logs deploy/media-tools   # "[media-tools] installed to /out:" and versions
-ls -la /opt/media-tools                               # on sol
+ls -la /opt/media-tools                               # on luna
 ```

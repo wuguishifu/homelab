@@ -203,3 +203,90 @@ Lets the image updater query ghcr for new digests (without this, auto-update of 
 - Value: `wuguishifu:<PAT>`
 
 The `InfisicalSecret` in `manifests/infisical-secrets/ghcr-credentials.yaml` syncs this into the `argocd` namespace, and the image updater reads it via the `registries` config in `apps/sol/system/argocd-image-updater.yaml`.
+
+---
+
+## Adding a node
+
+The cluster has one server (sol) and agents for side projects (luna). The nodes talk over
+Tailscale, not the LAN, because an agent isn't guaranteed to stay on sol's LAN: each node's
+`node-ip` is its Tailscale IP and flannel's VXLAN runs on `tailscale0`. If the tailnet has ACLs,
+the nodes need to reach each other on TCP 6443 (agent → server), TCP 10250 (kubelet) and UDP 8472
+(flannel VXLAN).
+
+### 1. Move the server onto Tailscale (once)
+
+Skip this if `kubectl get node sol -o wide` already shows the Tailscale IP as `INTERNAL-IP`.
+
+On sol, add to `/etc/rancher/k3s/config.yaml` (next to the existing `tls-san`):
+
+```yaml
+node-ip: 100.110.46.33
+flannel-iface: tailscale0
+```
+
+Then make k3s start after Tailscale, since `tailscale0` has to exist for flannel to start (k3s
+retries every few seconds until it does):
+
+```sh
+sudo mkdir -p /etc/systemd/system/k3s.service.d
+sudo tee /etc/systemd/system/k3s.service.d/tailscale.conf > /dev/null <<EOF2
+[Unit]
+After=tailscaled.service
+Wants=tailscaled.service
+EOF2
+sudo systemctl daemon-reload
+sudo reboot
+```
+
+Reboot rather than restarting k3s: the pod MTU drops from 1450 to 1230 (`tailscale0`'s 1280 minus
+VXLAN's 50), and pods only pick up the new MTU when they're recreated. Afterwards, check that
+`kubectl get node sol -o wide` shows `100.110.46.33` and that ArgoCD apps come back Healthy. If
+`argocd-repo-server` crashloops, delete its pod.
+
+### 2. Join the agent
+
+On sol, get the join token:
+
+```sh
+sudo cat /var/lib/rancher/k3s/server/node-token
+```
+
+On the new node (luna shown; use its own Tailscale IP from `tailscale ip -4`), write the config
+before installing so the taint is there from the start. Without it, the scheduler could move any
+unpinned pod onto the node before it's tainted:
+
+```sh
+sudo mkdir -p /etc/rancher/k3s
+sudo tee /etc/rancher/k3s/config.yaml > /dev/null <<EOF2
+node-ip: 100.127.52.37
+flannel-iface: tailscale0
+node-taint:
+  - wuguishifu.dev/projects=true:NoSchedule
+EOF2
+
+sudo mkdir -p /etc/systemd/system/k3s-agent.service.d
+sudo tee /etc/systemd/system/k3s-agent.service.d/tailscale.conf > /dev/null <<EOF2
+[Unit]
+After=tailscaled.service
+Wants=tailscaled.service
+EOF2
+
+# Match the server's version (kubectl get nodes).
+curl -sfL https://get.k3s.io | K3S_URL=https://100.110.46.33:6443 K3S_TOKEN=<token> \
+  INSTALL_K3S_VERSION=v1.34.6+k3s1 sh -
+```
+
+The images are public, so the agent needs no `registries.yaml`. If an app uses a private image,
+copy sol's `/etc/rancher/k3s/registries.yaml` (see "Private ghcr images") to the node and run
+`sudo systemctl restart k3s-agent`.
+
+Check it:
+
+```sh
+kubectl get nodes -o wide                   # luna Ready, INTERNAL-IP its Tailscale IP
+kubectl describe node luna | grep Taints    # wuguishifu.dev/projects=true:NoSchedule
+kubectl -n media-tools get pods -o wide     # media-tools running on luna
+```
+
+To put an app on the node, see "Nodes" in `AGENTS.md`.

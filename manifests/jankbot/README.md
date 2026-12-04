@@ -25,8 +25,8 @@ would fight over its voice connections.
 core uploads each utterance's audio to S3 and records where tracked phrases were said in the
 `universe` database (`jankbot.recordings`). When a session ends, its gateway queues it for the
 stitcher, which writes `compilations/<sessionId>/<phrase>.ogg` to the same bucket. The stitcher
-runs ffmpeg from [media-tools](../media-tools), mounted from `/opt/media-tools` on sol, so it
-won't start until media-tools has run.
+runs ffmpeg from [media-tools](../media-tools), mounted from `/opt/media-tools` on luna (where all
+of jankbot runs), so it won't start until media-tools has run.
 
 Nothing here has inbound traffic. The HTTP servers (core on 3003, stitcher on 3007, gateways on
 3004) only serve

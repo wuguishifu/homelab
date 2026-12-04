@@ -11,3 +11,6 @@ resources:
   - gateway-mikey.yaml
   - gateway-steven.yaml
   - gateway-jenn.yaml
+# On luna, the side-project node (see "Nodes" in AGENTS.md).
+components:
+  - ../components/luna

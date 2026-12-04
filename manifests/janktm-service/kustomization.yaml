@@ -5,3 +5,6 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+# On luna, the side-project node (see "Nodes" in AGENTS.md).
+components:
+  - ../components/luna

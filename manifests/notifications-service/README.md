@@ -15,6 +15,9 @@ It's reachable from the tailnet at `https://notifications.wuguishifu.dev`, and i
 `http://notifications-service.notifications-service.svc.cluster.local`. Every route but
 `/api/health` and `/api/version` needs `Authorization: Bearer <API_TOKEN>`.
 
+Unlike the other universe apps, it runs on sol rather than luna (no `components/luna`): ArgoCD's
+alerts go through it, so it has to outlive the node whose failure it would report.
+
 Image Updater pins the `notifications-service` image's digest, so publishing a new image (merging to
 universe `main`, or **Deploy Server App** → `platform/notifications/service`) rolls it out.
 

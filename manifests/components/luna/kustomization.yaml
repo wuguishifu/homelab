@@ -1,0 +1,42 @@
+# Puts every Deployment and Job of the kustomization that lists this component onto luna, the
+# side-project node: pinned to it, and allowed past its taint. See "Nodes" in AGENTS.md.
+#
+#   components:
+#     - ../components/luna
+#
+# Tolerations have no merge key, so this replaces any the workload sets itself.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: luna
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              kubernetes.io/hostname: luna
+            tolerations:
+              - key: wuguishifu.dev/projects
+                operator: Exists
+                effect: NoSchedule
+  - target:
+      kind: Job
+    patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: luna
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              kubernetes.io/hostname: luna
+            tolerations:
+              - key: wuguishifu.dev/projects
+                operator: Exists
+                effect: NoSchedule

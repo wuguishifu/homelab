@@ -1,12 +1,12 @@
 # Homelab — Agent Guide
 
-This repo is a GitOps homelab running on a single server, `sol`. ArgoCD runs on it and watches this repo to reconcile the cluster.
+This repo is a GitOps homelab running on a k3s cluster of two machines: `sol`, the server, and `luna`, a worker for side projects. ArgoCD runs on sol and watches this repo to reconcile the cluster.
 
 ## Stack
 
 | Component                  | Role                                                                 |
 | -------------------------- | -------------------------------------------------------------------- |
-| k3s                        | Lightweight single-node Kubernetes                                   |
+| k3s                        | Lightweight Kubernetes: sol (server) and luna (agent)                |
 | Traefik                    | Ingress controller (bundled with k3s)                                |
 | cert-manager               | Automatic TLS via Let's Encrypt (Cloudflare DNS-01 challenge)        |
 | ArgoCD                     | GitOps — watches this repo, syncs everything                         |
@@ -15,6 +15,32 @@ This repo is a GitOps homelab running on a single server, `sol`. ArgoCD runs on 
 | Authelia                   | SSO: OIDC provider and Traefik forward-auth at `auth.wuguishifu.dev` |
 
 The server is reachable over Tailscale only — no inbound ports are open. DNS for `wuguishifu.dev` is managed by Cloudflare with a wildcard A record pointing to the server's Tailscale IP (DNS only, not proxied). The public apps are mcp-service (`mcp.wuguishifu.dev`, behind its own OAuth sign-in; see `manifests/mcp-service/README.md`) and finance-service (`finance-service.wuguishifu.dev`, behind Cloudflare Access and a Convex Auth JWT, for finance-web on Vercel; see `manifests/finance-service/README.md`) and webhooks-gateway-service (`webhooks-gateway.wuguishifu.dev`, receives dev webhooks and forwards them to dev instances on the tailnet; registering needs its API token; see `manifests/webhooks-gateway-service/README.md`). A `cloudflared` Deployment in the cluster runs a Cloudflare Tunnel (an outbound connection to Cloudflare's edge) for exposing an app publicly: a tunnel public hostname gets a proxied CNAME that overrides the wildcard, and routes straight to the app's Service (bypassing Traefik). The tunnel is token-managed, so its routes live in the Cloudflare dashboard, not this repo.
+
+## Nodes
+
+- **sol** runs the control plane and everything the rest depends on: ArgoCD, Infisical,
+  cert-manager, Authelia, CoreDNS, Traefik, cloudflared, the databases, Garage, Beszel, and anything
+  that needs sol's LAN (internet-monitor). notifications-service stays here too, because ArgoCD's
+  alerts go through it: on luna, luna going down would take out the alert saying so. Pods land on
+  sol by default.
+- **luna** runs the side projects: analytics-service, backups-worker, clipper-service,
+  finance-service, insights-discord-bot, jankbot, janktm-service, mcp-service, media-tools,
+  thermo-automation, the universe-db migration Job and webhooks-gateway-service. It has the taint
+  `wuguishifu.dev/projects=true:NoSchedule`, so only pods that opt in run there. An app opts in by
+  listing the `manifests/components/luna` component in its `kustomization.yaml`, which pins every
+  Deployment and Job in it to luna and tolerates the taint:
+
+  ```yaml
+  components:
+    - ../components/luna
+  ```
+
+The nodes talk to each other over Tailscale (each node's `node-ip` is its Tailscale IP and flannel
+runs on `tailscale0`), because luna isn't always on sol's LAN. Ingress stays on sol: Traefik and
+cloudflared don't tolerate the taint, so traffic for an app on luna goes through sol and then over
+Tailscale to luna. That's one extra hop, which costs very little. A `hostPath` is per node, so an
+app that mounts one has to run on the same node as whatever fills it (media-tools and its users are
+all on luna). Joining a node is in `BOOTSTRAP.md`, "Adding a node".
 
 ## Repo Structure
 
@@ -43,7 +69,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
     homelab/
       thermo-automation.yaml # universe thermo-automation-service (Daikin thermostats; uses the `universe` database)
       jankbot.yaml           # jankbot Discord bot (core, stitcher, and one gateway per voice bot)
-      media-tools.yaml       # ffmpeg/ffprobe/yt-dlp in /opt/media-tools on sol, for other apps to mount
+      media-tools.yaml       # ffmpeg/ffprobe/yt-dlp in /opt/media-tools on luna, for other apps to mount
       analytics-service.yaml # universe analytics-service (uses the `universe` database)
       internet-monitor.yaml  # universe internet-monitor (records ISP outages via analytics-service)
       clipper-service.yaml   # universe clipper-service (finds moments in Medal clips with Gemini)
@@ -60,6 +86,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       forgejo.yaml           # Forgejo private git hosting at git.wuguishifu.dev (uses the `forgejo` database)
 
 manifests/                   # Kubernetes manifests applied by ArgoCD apps
+  components/luna/           # Kustomize component that puts an app's Deployments and Jobs on luna
   argocd-config/             # ArgoCD ingress, insecure mode, SSO (argocd-cm, argocd-rbac-cm), health checks and alerts (argocd-notifications-cm)
   coredns-config/            # coredns-custom: in-cluster rewrites for *.wuguishifu.dev names (redis, postgres, auth)
   authelia/                  # Authelia config, Deployment, tailnet Ingress and the forward-auth Middleware
@@ -67,7 +94,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   infisical-secrets/         # InfisicalSecret CRDs — one file per secret group
   thermo-automation/         # Deployment, Service and tailnet Ingress for thermo-automation
   jankbot/                   # jankbot-core, jankbot-stitcher and the jankbot-gateway Deployments
-  media-tools/               # media-tools Deployment (hostPath /opt/media-tools) and how to mount it
+  media-tools/               # media-tools Deployment (hostPath /opt/media-tools on luna) and how to mount it
   analytics-service/         # Deployment, Service and tailnet Ingress for analytics-service
   internet-monitor/          # Deployment + ConfigMap for internet-monitor
   clipper-service/           # Deployment, Service and tailnet Ingress for clipper-service
@@ -141,7 +168,8 @@ The machine identity that allows the operator to authenticate with Infisical is 
 1. Add a Kubernetes `Application` manifest to `apps/sol/`, using `destination.server: https://kubernetes.default.svc`
 2. Add manifests to `manifests/<app-name>/` if using files from this repo, or point directly at a Helm chart
 3. If the app needs secrets, add an `InfisicalSecret` to `manifests/infisical-secrets/` and the secret value to Infisical
-4. Push — ArgoCD handles the rest
+4. If it's a side project, put it on luna (see Nodes above)
+5. Push — ArgoCD handles the rest
 
 ## Alerts
 

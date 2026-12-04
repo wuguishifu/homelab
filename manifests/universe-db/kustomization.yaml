@@ -4,3 +4,6 @@ kind: Kustomization
 # digest makes the app OutOfSync, and the sync re-runs the migrate hook Job.
 resources:
   - migrate-job.yaml
+# On luna, the side-project node (see "Nodes" in AGENTS.md).
+components:
+  - ../components/luna

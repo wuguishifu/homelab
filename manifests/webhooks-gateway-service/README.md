@@ -60,7 +60,8 @@ gateway locally and for dev instances to register with.
 `serviceBaseUrl` is fetched from the pod, so it has to be reachable from inside the cluster:
 
 - **Use the machine's Tailscale IP** (`http://100.x.y.z:<port>`, from `tailscale ip -4`). Pods reach
-  tailnet IPs through sol's Tailscale (the hourly database backup reaches the NAS this way).
+  tailnet IPs through their node's Tailscale: luna's for this app, sol's for the hourly database
+  backup, which reaches the NAS this way.
 - **MagicDNS names (`<machine>.<tailnet>.ts.net`) may not resolve.** CoreDNS forwards to sol's
   upstream resolver, not Tailscale's `100.100.100.100`. To use names, add a server block to
   `manifests/coredns-config/` (untested here):
