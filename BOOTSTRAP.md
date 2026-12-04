@@ -46,10 +46,19 @@ kubectl -n argocd wait --for=condition=available deployment/argocd-server --time
 ```
 
 ArgoCD isn't managed by ArgoCD: its version is whatever was last applied here, so it's pinned rather
-than `stable`. To upgrade, run the same `kubectl apply` with the new version (and update it here);
-check `kubectl diff -n argocd --server-side --force-conflicts -f <url>` first. Server-side apply
-leaves the `data` that `argocd-config` sets in `argocd-cm` and the other ConfigMaps alone, where a
-client-side apply would wipe it until ArgoCD syncs it back.
+than `stable`. To upgrade, run the same `kubectl apply` with the new version (and update it here),
+then restart argocd-server once `argocd-config` is Synced again:
+
+```sh
+kubectl -n argocd get application argocd-config   # wait for Synced
+kubectl -n argocd rollout restart deploy/argocd-server
+```
+
+The apply empties the `data` that `argocd-config` sets in `argocd-cm`, `argocd-rbac-cm` and
+`argocd-cmd-params-cm` (SSO, RBAC, `server.insecure`) until ArgoCD's self-heal writes it back, about
+20 seconds later. Everything else picks the settings up live, but argocd-server reads
+`server.insecure` only at startup, so if it started in that gap it serves TLS behind Traefik and the
+UI fails with `ERR_TOO_MANY_REDIRECTS` until it's restarted.
 
 Stay on v3.3.7 or later: before that, the repo-server's `copyutil` init container ran `ln -s`, which
 fails when sol reboots (the pod's volumes survive, so the link already exists), leaving
