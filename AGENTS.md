@@ -64,6 +64,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
     databases/
       postgresql.yaml        # Shared Bitnami PostgreSQL (namespace: databases); tailnet: postgres.wuguishifu.dev:5432
       redis.yaml             # Shared Bitnami Redis (namespace: databases); tailnet: redis.wuguishifu.dev:6379
+      redis-dev.yaml         # Development Redis for dev machines (namespace: databases); tailnet: redis-dev.wuguishifu.dev:6380
       pgadmin.yaml
       bull-board.yaml        # Bull Board UI for the BullMQ queues in the shared Redis at bull.wuguishifu.dev
       databases-backup.yaml
@@ -140,7 +141,7 @@ Apps deploy in waves to respect dependencies:
 | 1    | cert-manager-config, coredns-config, postgresql, redis                                                                                                                                                                                               |
 | 2    | argocd-config, infisical, infisical-operator                                                                                                                                                                                                         |
 | 3    | infisical-secrets, media-tools                                                                                                                                                                                                                       |
-| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service                                                                                                                    |
+| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev                                                                                                         |
 | 5    | garage-webui (depends on garage), analytics-service, internet-monitor, clipper-service, janktm-service, backups-worker, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
 
 ## Secrets Architecture

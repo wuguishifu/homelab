@@ -30,6 +30,19 @@ spec:
                 secretKeyRef:
                   name: redisinsight-secrets
                   key: REDIS_PASS
+            # A second connection: Redis Insight reads RI_REDIS_*<id> for each one (the unsuffixed
+            # set above is id 0). It drops connections whose variables go away on restart.
+            - name: RI_REDIS_HOST1
+              value: redis-dev-master
+            - name: RI_REDIS_PORT1
+              value: "6379"
+            - name: RI_REDIS_ALIAS1
+              value: redis-dev
+            - name: RI_REDIS_PASSWORD1
+              valueFrom:
+                secretKeyRef:
+                  name: redis-dev-secrets
+                  key: REDIS_PASSWORD
           ports:
             - containerPort: 5540
           volumeMounts:

@@ -1,0 +1,71 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: redis-dev
+  namespace: argocd
+  labels:
+    group: databases
+    node: sol
+  annotations:
+    # After infisical-secrets (wave 3), which creates redis-dev-secrets.
+    argocd.argoproj.io/sync-wave: "4"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.bitnami.com/bitnami
+    chart: redis
+    targetRevision: 25.3.10
+    helm:
+      values: |
+        # A Redis for development, separate from the shared one so dev machines (Windows, the Mac)
+        # can share queues and keys without touching prod data. Tailnet: redis-dev.wuguishifu.dev:6380.
+        fullnameOverride: redis-dev
+        architecture: standalone
+        auth:
+          existingSecret: redis-dev-secrets
+          existingSecretPasswordKey: REDIS_PASSWORD
+        master:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 1Gi
+          persistence:
+            enabled: true
+            size: 1Gi
+        extraDeploy:
+          # Same as redis-tailnet in redis.yaml, on 6380 because the shared Redis already holds 6379
+          # on sol's IP. The wildcard DNS sends redis-dev.wuguishifu.dev to sol. In-cluster, use
+          # redis-dev-master.databases:6379.
+          - apiVersion: v1
+            kind: Service
+            metadata:
+              name: redis-dev-tailnet
+              namespace: databases
+            spec:
+              type: LoadBalancer
+              allocateLoadBalancerNodePorts: false
+              loadBalancerSourceRanges:
+                - 100.64.0.0/10
+                # Tailscale's SNAT of forwarded tailnet traffic; see redis.yaml.
+                - 10.42.0.1/32
+              selector:
+                app.kubernetes.io/name: redis
+                app.kubernetes.io/instance: redis-dev
+                app.kubernetes.io/component: master
+              ports:
+                - name: tcp-redis
+                  port: 6380
+                  targetPort: redis
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: databases
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
