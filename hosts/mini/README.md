@@ -5,11 +5,11 @@ Apple Silicon (whisper on Metal is ~30–40x faster here than on sol's CPU). It 
 GitOps idea as the cluster: this directory is the desired state, and the mini pulls it.
 
 ```plaintext
-universe CI (build-server-app)          this repo                      the mini
-─────────────────────────────           ─────────                      ────────
-builds <app>-vX.Y.Z image + a    ──►    services/<app>/release   ◄──  reconcile.sh, every minute
-release bundle (.tar.gz)                 = "<app>-vX.Y.Z"               (launchd): pull, install,
-                                                                         (re)start via launchd
+universe CI (build-server-app)     sol (mini-release-updater)     this repo                    the mini
+─────────────────────────────      ──────────────────────────     ─────────                    ────────
+builds <app>-vX.Y.Z image + a  ◄── every minute: newest     ──►  services/<app>/release ◄──  reconcile.sh, every minute
+release bundle (.tar.gz)           <app>-v* tag, commit bump      = "<app>-vX.Y.Z"             (launchd): pull, install,
+                                                                                                (re)start via launchd
 ```
 
 ## How it works
@@ -39,17 +39,34 @@ Everything lives in `~/.homelab/` on the mini: `repo/` (this repo), `services/<n
 
 | File           | Purpose                                                                                   |
 | -------------- | ----------------------------------------------------------------------------------------- |
-| `release`      | Release tag to run, e.g. `transcription-worker-v0.1.0`. Change it to deploy or roll back  |
+| `release`      | Release tag to run, e.g. `transcription-worker-v0.1.0`. Kept at the newest release by mini-release-updater (see Deploying) |
 | `config.env`   | Non-secret app settings. Can use `$SERVICE_DATA` (the service's data dir)                 |
-| `service.env`  | Host-side settings: Infisical location and secret paths (`INFISICAL_PATHS` for the app and `pre-start.sh`, `PRE_START_INFISICAL_PATHS` for `pre-start.sh` only), `EXIT_TIMEOUT`, hook settings |
+| `service.env`  | Host-side settings: Infisical location and secret paths (`INFISICAL_PATHS` for the app and `pre-start.sh`, `PRE_START_INFISICAL_PATHS` for `pre-start.sh` only), `EXIT_TIMEOUT`, `AUTO_UPDATE=false` to pin `release`, hook settings |
 | `Brewfile`     | System dependencies (`brew bundle`)                                                       |
 | `pre-start.sh` | Optional; runs before every start, with the secrets (both sets), `service.env` and `config.env` (transcription-worker syncs its models and diarizer here, embeddings-worker its embedder and model) |
 
 ## Deploying
 
-1. Build the app with universe's **Deploy Server App** workflow. It creates the
-   `<app>-vX.Y.Z` release with the bundle attached.
-2. Set `services/<app>/release` to that tag and push. The mini picks it up within a minute.
+Merging to universe's main is enough. Its **Build Server Apps** workflow creates the
+`<app>-vX.Y.Z` release with the bundle attached, and within a minute **mini-release-updater**, a
+CronJob on sol (`manifests/mini-release-updater/`), commits the new tag to each
+`services/*/release` that runs that app, as `build: automatic update of <service>`. The mini
+picks the commit up within another minute.
+
+- **Which app:** the one in the tag already in `release` (the tag minus `-vX.Y.Z`), so
+  embeddings-image-worker, which runs `embeddings-worker-v*`, moves with embeddings-worker. A new
+  service starts on whichever release you write there first.
+- **Only forward:** it never moves a service to an older version, and ignores tags that aren't
+  plain `X.Y.Z`.
+- **Rolling back or pinning:** add `AUTO_UPDATE=false` to the service's `service.env` along with
+  the older `release`, in the same commit; otherwise the updater moves it forward again within a
+  minute. Remove the line to resume updates.
+- **Credentials:** it pushes with ArgoCD Image Updater's git credentials (Infisical
+  `/argocd/image-updater`, synced by `manifests/infisical-secrets/mini-release-updater.yaml`), and
+  reads universe's tags with `git ls-remote`, which needs no token.
+- **When it fails:** check `kubectl -n mini-release-updater logs job/<latest job>`. If a push is
+  rejected because main moved, it starts over from the new main (3 tries, then the next minute's
+  run). Nothing alerts on it, so if the mini stops picking up releases, look here.
 
 ## Bootstrap (once)
 

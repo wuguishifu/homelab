@@ -1,0 +1,27 @@
+# The git credentials mini-release-updater pushes to this repo with: Image Updater's (username,
+# password), which already have write access to it.
+apiVersion: secrets.infisical.com/v1alpha1
+kind: InfisicalSecret
+metadata:
+  name: mini-release-updater-git
+  namespace: infisical-operator-system
+spec:
+  hostAPI: https://infisical.wuguishifu.dev/api
+  syncConfig:
+    resyncInterval: 60s
+
+  authentication:
+    universalAuth:
+      credentialsRef:
+        secretName: infisical-machine-identity
+        secretNamespace: infisical-operator-system
+      secretsScope:
+        projectSlug: homelab
+        envSlug: prod
+        secretsPath: /argocd/image-updater
+        recursive: false
+
+  managedSecretReference:
+    secretName: mini-release-updater-git
+    secretNamespace: mini-release-updater
+    secretType: Opaque

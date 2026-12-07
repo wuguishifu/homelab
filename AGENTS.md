@@ -79,6 +79,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       redash.yaml            # Redash at redash.wuguishifu.dev (uses the `redash` database)
       beszel.yaml            # Beszel resource monitoring for sol at beszel.wuguishifu.dev
       forgejo.yaml           # Forgejo private git hosting at git.wuguishifu.dev (uses the `forgejo` database)
+      mini-release-updater.yaml # CronJob that bumps hosts/mini/services/*/release to the newest universe release
   luna/                      # Apps whose pods run on luna; same cluster, so also destination: kubernetes.default.svc
     databases/
       universe-db.yaml       # Runs universe monorepo drizzle migrations on the `universe` database
@@ -119,6 +120,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   redash/                    # Redash server, scheduler and worker, Service and tailnet Ingress
   beszel/                    # Beszel hub (UI + metric history) and the agent on sol's host network
   forgejo/                   # Forgejo and its backup CronJob (to the NAS's Garage)
+  mini-release-updater/      # CronJob (every minute) that commits new universe releases to hosts/mini/services/*/release
   bull-board/                # Bull Board Deployment, Service and tailnet Ingress (queue prefixes in its ConfigMap)
   databases-backup/          # Backup CronJobs and config
   universe-db/               # Migration Job for the `universe` database (see its README)
@@ -129,7 +131,9 @@ hosts/                       # Machines outside Kubernetes, managed with their o
 
 Not everything runs in k3s: `hosts/mini/` describes services that run natively on the Mac mini
 (e.g. transcription-worker, which needs Apple Silicon's GPU). The mini pulls this repo every
-minute and applies it, the same GitOps model as ArgoCD. See `hosts/mini/README.md`.
+minute and applies it, the same GitOps model as ArgoCD; `mini-release-updater`, a CronJob on sol,
+keeps its services on the newest universe releases, as Image Updater does for the cluster. See
+`hosts/mini/README.md`.
 
 ## Sync Wave Order
 
@@ -141,7 +145,7 @@ Apps deploy in waves to respect dependencies:
 | 1    | cert-manager-config, coredns-config, postgresql, redis                                                                                                                                                                                               |
 | 2    | argocd-config, infisical, infisical-operator                                                                                                                                                                                                         |
 | 3    | infisical-secrets, media-tools                                                                                                                                                                                                                       |
-| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev                                                                                                         |
+| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev, mini-release-updater                                                                                   |
 | 5    | garage-webui (depends on garage), analytics-service, internet-monitor, clipper-service, janktm-service, backups-worker, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
 
 ## Secrets Architecture
