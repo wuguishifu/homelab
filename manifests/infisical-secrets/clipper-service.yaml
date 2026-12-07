@@ -31,6 +31,32 @@ spec:
 apiVersion: secrets.infisical.com/v1alpha1
 kind: InfisicalSecret
 metadata:
+  name: clipper-service-postgres
+  namespace: infisical-operator-system
+spec:
+  hostAPI: https://infisical.wuguishifu.dev/api
+  syncConfig:
+    resyncInterval: 60s
+
+  authentication:
+    universalAuth:
+      credentialsRef:
+        secretName: infisical-machine-identity
+        secretNamespace: infisical-operator-system
+      secretsScope:
+        projectSlug: universe
+        envSlug: prod
+        secretsPath: /platform/postgres
+        recursive: false
+
+  managedSecretReference:
+    secretName: clipper-service-postgres
+    secretNamespace: clipper-service
+    secretType: Opaque
+---
+apiVersion: secrets.infisical.com/v1alpha1
+kind: InfisicalSecret
+metadata:
   name: clipper-service-s3
   namespace: infisical-operator-system
 spec:
@@ -106,7 +132,8 @@ spec:
     secretNamespace: clipper-service
     secretType: Opaque
 ---
-# Not in the app's secretsPaths: locally, CONVEX_URL comes from the dev deployment (hasConvex).
+# Not in the app's secretsPaths: locally, CONVEX_URL and CONVEX_SITE_URL come from the dev
+# deployment (hasConvex).
 apiVersion: secrets.infisical.com/v1alpha1
 kind: InfisicalSecret
 metadata:

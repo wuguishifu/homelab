@@ -13,8 +13,8 @@ data:
   CLIPPER_DAILY_SPEND_LIMIT_USD: "100"
 ---
 # Finds the moments worth posting in Medal clips: takes runs of clips over HTTP, and analyzes each
-# clip's proxy (from Garage) with Gemini off the clipper-queue:analyze queue, 6 at a time. Results
-# go to Convex.
+# clip's proxy (from Garage) with Gemini off the clipper-queue:analyze queue, 6 at a time. Clips,
+# runs, results and cuts are in the `clipper` schema of the `universe` database.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -45,12 +45,15 @@ spec:
             - secretRef:
                 name: clipper-service-gemini
             - secretRef:
+                name: clipper-service-postgres
+            - secretRef:
                 name: clipper-service-s3
             - secretRef:
                 name: clipper-service-analytics-client
             - secretRef:
                 name: clipper-service-redis
-            # CONVEX_URL; not a secretsPath, since locally it comes from hasConvex.
+            # CONVEX_URL and CONVEX_SITE_URL; not a secretsPath, since locally they come from
+            # hasConvex.
             - secretRef:
                 name: clipper-service-convex
             - secretRef:

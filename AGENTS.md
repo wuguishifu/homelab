@@ -14,7 +14,7 @@ This repo is a GitOps homelab running on a k3s cluster of two machines: `sol`, t
 | Infisical secrets-operator | Syncs secrets from Infisical → Kubernetes `Secret` objects           |
 | Authelia                   | SSO: OIDC provider and Traefik forward-auth at `auth.wuguishifu.dev` |
 
-The server is reachable over Tailscale only — no inbound ports are open. DNS for `wuguishifu.dev` is managed by Cloudflare with a wildcard A record pointing to the server's Tailscale IP (DNS only, not proxied). The public apps are mcp-service (`mcp.wuguishifu.dev`, behind its own OAuth sign-in; see `manifests/mcp-service/README.md`) and finance-service (`finance-service.wuguishifu.dev`, behind Cloudflare Access and a Convex Auth JWT, for finance-web on Vercel; see `manifests/finance-service/README.md`) and webhooks-gateway-service (`webhooks-gateway.wuguishifu.dev`, receives dev webhooks and forwards them to dev instances on the tailnet; registering needs its API token; see `manifests/webhooks-gateway-service/README.md`). A `cloudflared` Deployment in the cluster runs a Cloudflare Tunnel (an outbound connection to Cloudflare's edge) for exposing an app publicly: a tunnel public hostname gets a proxied CNAME that overrides the wildcard, and routes straight to the app's Service (bypassing Traefik). The tunnel is token-managed, so its routes live in the Cloudflare dashboard, not this repo.
+The server is reachable over Tailscale only — no inbound ports are open. DNS for `wuguishifu.dev` is managed by Cloudflare with a wildcard A record pointing to the server's Tailscale IP (DNS only, not proxied). The public apps are mcp-service (`mcp.wuguishifu.dev`, behind its own OAuth sign-in; see `manifests/mcp-service/README.md`) and finance-service (`finance-service.wuguishifu.dev`, behind Cloudflare Access and a Convex Auth JWT, for finance-web on Vercel; see `manifests/finance-service/README.md`) and clipper-service (`clipper-api.wuguishifu.dev`, behind Cloudflare Access, for clipper-web on Vercel; its tailnet Ingress stays for the desktop app; see `manifests/clipper-service/README.md`) and webhooks-gateway-service (`webhooks-gateway.wuguishifu.dev`, receives dev webhooks and forwards them to dev instances on the tailnet; registering needs its API token; see `manifests/webhooks-gateway-service/README.md`). A `cloudflared` Deployment in the cluster runs a Cloudflare Tunnel (an outbound connection to Cloudflare's edge) for exposing an app publicly: a tunnel public hostname gets a proxied CNAME that overrides the wildcard, and routes straight to the app's Service (bypassing Traefik). The tunnel is token-managed, so its routes live in the Cloudflare dashboard, not this repo.
 
 ## Nodes
 
@@ -88,7 +88,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       jankbot.yaml           # jankbot Discord bot (core, stitcher, and one gateway per voice bot)
       media-tools.yaml       # ffmpeg/ffprobe/yt-dlp in /opt/media-tools on luna, for other apps to mount
       analytics-service.yaml # universe analytics-service (uses the `universe` database)
-      clipper-service.yaml   # universe clipper-service (finds moments in Medal clips with Gemini)
+      clipper-service.yaml   # universe clipper-service (finds moments in Medal clips with Gemini; uses the `universe` database)
       janktm-service.yaml    # universe janktm-service (janktm photo album: scans Garage into Convex, queues ffmpeg on the mini)
       backups-worker.yaml    # universe backups-worker (copies Garage objects into AWS Deep Archive; namespace `backups`)
       mcp-service.yaml       # universe mcp-service (MCP server for claude.ai/Claude Code; public at mcp.wuguishifu.dev)
@@ -108,7 +108,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   media-tools/               # media-tools Deployment (hostPath /opt/media-tools on luna) and how to mount it
   analytics-service/         # Deployment, Service and tailnet Ingress for analytics-service
   internet-monitor/          # Deployment + ConfigMap for internet-monitor
-  clipper-service/           # Deployment, Service and tailnet Ingress for clipper-service
+  clipper-service/           # Deployment, Service and tailnet Ingress for clipper-service (Cloudflare Tunnel for clipper-web)
   janktm-service/            # Deployment, Service and tailnet Ingress for janktm-service
   backups-worker/            # Deployment + ConfigMap for backups-worker (no HTTP server)
   notifications-service/     # Deployment, Service and tailnet Ingress for notifications-service
