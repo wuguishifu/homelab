@@ -12,10 +12,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - clipper.wuguishifu.dev
+        - clipper-service.wuguishifu.dev
       secretName: clipper-service-tls
   rules:
-    - host: clipper.wuguishifu.dev
+    - host: clipper-service.wuguishifu.dev
       http:
         paths:
           - path: /

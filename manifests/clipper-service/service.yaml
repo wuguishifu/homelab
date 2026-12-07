@@ -1,5 +1,5 @@
 # In-cluster: http://clipper-service.clipper-service.svc.cluster.local. From the tailnet, use the
-# Ingress (https://clipper.wuguishifu.dev).
+# Ingress (https://clipper-service.wuguishifu.dev).
 apiVersion: v1
 kind: Service
 metadata:

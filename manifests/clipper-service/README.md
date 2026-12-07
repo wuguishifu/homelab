@@ -7,8 +7,8 @@ pod, 6 at a time) downloads the clip's proxy from Garage, cuts it with ffmpeg an
 timestamps. Runs, clip jobs and results live in `convex-app`'s prod deployment; tracking events go
 to analytics-service.
 
-It's reachable from the tailnet at `https://clipper.wuguishifu.dev` (for the backlog scripts in
-universe `tools/scripts/media`, and later the Windows client), and in-cluster at
+It's reachable from the tailnet at `https://clipper-service.wuguishifu.dev` (for the backlog
+scripts in universe `tools/scripts/media`, and later the Windows client), and in-cluster at
 `http://clipper-service.clipper-service.svc.cluster.local`. Every route but `/api/health` and
 `/api/version` needs `Authorization: Bearer <API_TOKEN>`.
 
@@ -57,6 +57,6 @@ wins:
 
 ```sh
 kubectl -n clipper-service logs -f deploy/clipper-service
-curl -s https://clipper.wuguishifu.dev/api/health
-curl -s -H "Authorization: Bearer $API_TOKEN" https://clipper.wuguishifu.dev/api/runs/<runId>
+curl -s https://clipper-service.wuguishifu.dev/api/health
+curl -s -H "Authorization: Bearer $API_TOKEN" https://clipper-service.wuguishifu.dev/api/runs/<runId>
 ```
