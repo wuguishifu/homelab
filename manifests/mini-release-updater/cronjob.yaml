@@ -1,0 +1,58 @@
+# Every minute, bumps hosts/mini/services/*/release to the newest universe release (update.sh).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mini-release-updater
+  namespace: mini-release-updater
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # The next run is a minute away, so it retries rather than the Job.
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+          containers:
+            - name: updater
+              image: alpine/git:2.56.1
+              command: ["sh", "/scripts/update.sh"]
+              env:
+                - name: HOME
+                  value: /work
+                # Image Updater's credentials, which already push to this repo.
+                - name: GIT_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: mini-release-updater-git
+                      key: username
+                - name: GIT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mini-release-updater-git
+                      key: password
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: work
+                  mountPath: /work
+          volumes:
+            - name: scripts
+              configMap:
+                name: mini-release-updater-script
+            - name: work
+              emptyDir: {}
