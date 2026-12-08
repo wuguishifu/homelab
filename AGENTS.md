@@ -19,10 +19,9 @@ The server is reachable over Tailscale only — no inbound ports are open. DNS f
 ## Nodes
 
 - **sol** runs the control plane and everything the rest depends on: ArgoCD, Infisical,
-  cert-manager, Authelia, CoreDNS, Traefik, cloudflared, the databases, Garage, Beszel, and anything
-  that needs sol's LAN (internet-monitor). notifications-service stays here too, because ArgoCD's
-  alerts go through it: on luna, luna going down would take out the alert saying so. Pods land on
-  sol by default.
+  cert-manager, Authelia, CoreDNS, Traefik, cloudflared, the databases, Garage and Beszel.
+  notifications-service stays here too, because ArgoCD's alerts go through it: on luna, luna going
+  down would take out the alert saying so. Pods land on sol by default.
 - **luna** runs the side projects: analytics-service, backups-worker, clipper-service,
   finance-service, insights-discord-bot, jankbot, janktm-service, mcp-service, media-tools,
   thermo-automation, the universe-db migration Job and webhooks-gateway-service. It has the taint
@@ -73,7 +72,6 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       coredns-config.yaml
       authelia.yaml          # SSO at auth.wuguishifu.dev (uses the `authelia` database)
     homelab/
-      internet-monitor.yaml  # universe internet-monitor (records ISP outages via analytics-service)
       notifications-service.yaml # universe notifications-service (push notifications to phones; notifications.wuguishifu.dev)
       cloudflared.yaml       # Cloudflare Tunnel connector
       redash.yaml            # Redash at redash.wuguishifu.dev (uses the `redash` database)
@@ -107,7 +105,6 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   jankbot/                   # jankbot-core, jankbot-stitcher and the jankbot-gateway Deployments
   media-tools/               # media-tools Deployment (hostPath /opt/media-tools on luna) and how to mount it
   analytics-service/         # Deployment, Service and tailnet Ingress for analytics-service
-  internet-monitor/          # Deployment + ConfigMap for internet-monitor
   clipper-service/           # Deployment, Service and tailnet Ingress for clipper-service (public through the Cloudflare Tunnel)
   janktm-service/            # Deployment, Service and tailnet Ingress for janktm-service
   backups-worker/            # Deployment + ConfigMap for backups-worker (no HTTP server)
@@ -146,7 +143,7 @@ Apps deploy in waves to respect dependencies:
 | 2    | argocd-config, infisical, infisical-operator                                                                                                                                                                                                         |
 | 3    | infisical-secrets, media-tools                                                                                                                                                                                                                       |
 | 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev, mini-release-updater                                                                                   |
-| 5    | garage-webui (depends on garage), analytics-service, internet-monitor, clipper-service, janktm-service, backups-worker, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
+| 5    | garage-webui (depends on garage), analytics-service, clipper-service, janktm-service, backups-worker, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
 
 ## Secrets Architecture
 
@@ -173,7 +170,7 @@ Credentials several apps share live in shared Infisical groups under `/platform/
 `/platform/redis`, `/platform/analytics/client`) rather than being copied into each app's path. An
 app lists the paths it reads in `secretsPaths` in its universe `environment-config.json`; mirror that
 here with one `InfisicalSecret` per path, synced into the app's namespace, and load them with
-`envFrom` in the same order (later wins). See `manifests/internet-monitor/` for an example.
+`envFrom` in the same order (later wins). See `manifests/thermo-automation/` for an example.
 
 The machine identity that allows the operator to authenticate with Infisical is stored in `kubectl secret generic infisical-machine-identity -n infisical-operator-system` (also manually created, never in Git).
 
