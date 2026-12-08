@@ -1,6 +1,6 @@
-# Tailnet only, like everything on *.wuguishifu.dev: for the desktop app, media-embed-service and
-# the backlog scripts (universe tools/scripts/media). clipper-web on Vercel comes in through the
-# Cloudflare Tunnel at clipper-api.wuguishifu.dev instead; see README.md.
+# Tailnet only, like everything on *.wuguishifu.dev: for the backlog scripts (universe
+# tools/scripts/media). The desktop app, clipper-web and media-embed-service use the public
+# Cloudflare Tunnel route, clipper-api.wuguishifu.dev; see README.md.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

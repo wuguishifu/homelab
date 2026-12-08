@@ -7,27 +7,19 @@ the shared Redis, and the worker (in the same pod, 6 at a time) downloads the cl
 Garage, cuts it with ffmpeg and asks Gemini for timestamps. Tracking events go to
 analytics-service. Users and their `clipper` grant stay in prod Convex.
 
-Who calls it, and how:
+It's public at `https://clipper-api.wuguishifu.dev`, a Cloudflare Tunnel route straight to the
+Service with no Cloudflare Access, since the desktop app and clipper-web (on Vercel) are both
+outside the tailnet. The service's own auth is the only check:
 
-```plaintext
-desktop app, scripts ─► clipper-service.wuguishifu.dev (tailnet Ingress) ─────────┐
-media-embed-service  ─► clipper-service.wuguishifu.dev (tailnet Ingress) ─────────┼─► clipper-service:80
-clipper-web (Vercel) ─► clipper-api.wuguishifu.dev ─► Cloudflare Access ─► Tunnel ┘
-```
+- Every route but `/api/health` and `/api/version` needs `Authorization: Bearer <token>`: a
+  signed-in user's Convex Auth JWT (checked against `CONVEX_SITE_URL`, then their `clipper` grant),
+  or `API_TOKEN` for the routes services call (media-embed-service's embed lookups, the scripts'
+  runs).
+- Share pages and cut media also answer anonymous callers, for public cuts only.
 
-- **Tailnet**, `https://clipper-service.wuguishifu.dev`: the desktop app (uploads, and polling for
-  results), media-embed-service, and the backlog scripts in universe `tools/scripts/media`.
-- **Cloudflare Tunnel**, `https://clipper-api.wuguishifu.dev`: clipper-web's server, which runs on
-  Vercel and can't reach the tailnet. Cloudflare Access lets through only clipper-web's service
-  token (`CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` in universe `/projects/clipper/web`).
-  It's its own hostname because a tunnel route's proxied CNAME replaces the tailnet record, and the
-  desktop app doesn't send Access headers.
-- **In-cluster**: `http://clipper-service.clipper-service.svc.cluster.local`.
-
-Every route but `/api/health` and `/api/version` needs `Authorization: Bearer <token>`: a signed-in
-user's Convex Auth JWT (checked against `CONVEX_SITE_URL`, then their `clipper` grant), or
-`API_TOKEN` for the routes services call (media-embed-service's embed lookups, the scripts' runs).
-Share pages and cut media also answer anonymous callers, for public cuts only.
+It's also on the tailnet at `https://clipper-service.wuguishifu.dev` (for the backlog scripts in
+universe `tools/scripts/media`), and in-cluster at
+`http://clipper-service.clipper-service.svc.cluster.local`.
 
 Image Updater pins the `clipper-service` image's digest, so publishing a new image (merging to
 universe `main`, or **Deploy Server App** → `projects/clipper/service`) rolls it out. Its tables
@@ -71,13 +63,10 @@ wins:
 - [ ] The `clipper` bucket exists in Garage and the `/platform/s3` key can read and write it.
 - [ ] A public hostname on the tunnel (Cloudflare dashboard → Zero Trust → Networks → Tunnels →
       `sol` → Public Hostname): `clipper-api.wuguishifu.dev`, service `HTTP`,
-      `clipper-service.clipper-service.svc.cluster.local:80`.
-- [ ] A Cloudflare Access application for `clipper-api.wuguishifu.dev` with a **Service Auth**
-      policy for clipper-web's service token, so nothing else reaches the service that way.
-- [ ] clipper-web on Vercel has `CLIPPER_SERVICE_URL=https://clipper-api.wuguishifu.dev` and the
-      service token.
-- [ ] media-embed-service has `CLIPPER_SERVICE_URL=https://clipper-service.wuguishifu.dev` and
-      `CLIPPER_API_TOKEN`.
+      `clipper-service.clipper-service.svc.cluster.local:80`, with no Access application.
+- [ ] `CLIPPER_SERVICE_URL=https://clipper-api.wuguishifu.dev` for clipper-web on Vercel, for the
+      desktop app's build (universe's Actions variable of that name), and for media-embed-service,
+      which also needs `CLIPPER_API_TOKEN`.
 
 Clipper's data used to be in Convex. universe's `nx import-convex clipper-service` copies a Convex
 export into an empty `clipper` schema and checks the copy; see the service's README in universe.
@@ -88,7 +77,7 @@ export into an empty `clipper` schema and checks the copy; see the service's REA
 kubectl -n clipper-service logs -f deploy/clipper-service
 curl -s https://clipper-service.wuguishifu.dev/api/health
 curl -s -H "Authorization: Bearer $API_TOKEN" https://clipper-service.wuguishifu.dev/api/runs/<runId>
-# Access's 403 without the service token; with it, the service's 401 (no user token)
-curl -si https://clipper-api.wuguishifu.dev/api/library \
-  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"
+curl -s https://clipper-api.wuguishifu.dev/api/health
+# 401: signed-in routes need a user's token
+curl -si https://clipper-api.wuguishifu.dev/api/library
 ```
