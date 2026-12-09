@@ -1,0 +1,66 @@
+# Dumps the universe database to R2 on the schedules in backup-config.yaml, keeping only the rows
+# of the tables it allows, and serves a status page. Jobs run through BullMQ in the shared Redis
+# (prefix postgres-backups-queue), so a schedule fires once however many pods there are; dumps
+# stream from pg_dump straight to R2 and nothing is written to disk.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-backups-service
+  namespace: backups
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-backups-service
+  template:
+    metadata:
+      labels:
+        app: postgres-backups-service
+    spec:
+      containers:
+        - name: postgres-backups-service
+          image: ghcr.io/wuguishifu/universe/postgres-backups-service:latest
+          ports:
+            - name: http
+              containerPort: 3016
+          env:
+            - name: ENVIRONMENT
+              value: production
+          # In secretsPaths order (universe platform/postgres/backups-service/environment-config.json):
+          # a key in a later source wins. The ConfigMap is last, so its settings win over Infisical.
+          envFrom:
+            - secretRef:
+                name: postgres-backups-redis
+            - secretRef:
+                name: postgres-backups-postgres
+            - secretRef:
+                name: postgres-backups-secrets
+            - configMapRef:
+                name: postgres-backups-env
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            # Node, pg_dump, and up to 4 upload parts of 16MiB in memory.
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: config
+          configMap:
+            name: postgres-backups-config

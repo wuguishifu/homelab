@@ -24,10 +24,11 @@ The server is reachable over Tailscale only — no inbound ports are open. DNS f
   down would take out the alert saying so. Pods land on sol by default.
 - **luna** runs the side projects: analytics-service, backups-worker, clipper-service,
   finance-service, insights-discord-bot, jankbot, janktm-service, mcp-service, media-tools,
-  thermo-automation, the universe-db migration Job and webhooks-gateway-service. It has the taint
-  `wuguishifu.dev/projects=true:NoSchedule`, so only pods that opt in run there. An app opts in by
-  listing the `manifests/components/luna` component in its `kustomization.yaml`, which pins every
-  Deployment and Job in it to luna and tolerates the taint:
+  postgres-backups-service, thermo-automation, the universe-db migration Job and
+  webhooks-gateway-service. It has the taint `wuguishifu.dev/projects=true:NoSchedule`, so only
+  pods that opt in run there. An app opts in by listing the `manifests/components/luna` component
+  in its `kustomization.yaml`, which pins every Deployment and Job in it to luna and tolerates the
+  taint:
 
   ```yaml
   components:
@@ -89,6 +90,7 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       clipper-service.yaml   # universe clipper-service (finds moments in Medal clips with Gemini; uses the `universe` database)
       janktm-service.yaml    # universe janktm-service (janktm photo album: scans Garage into Convex, queues ffmpeg on the mini)
       backups-worker.yaml    # universe backups-worker (copies Garage objects into AWS Deep Archive; namespace `backups`)
+      postgres-backups-service.yaml # universe postgres-backups-service (hourly and daily dumps of the universe database to R2; postgres-backups.wuguishifu.dev; namespace `backups`)
       mcp-service.yaml       # universe mcp-service (MCP server for claude.ai/Claude Code; public at mcp.wuguishifu.dev)
       finance-service.yaml   # universe finance-service (Plaid; finance-web's backend; uses the `universe` database)
       webhooks-gateway-service.yaml # universe webhooks-gateway-service (fans dev webhooks out to registered dev instances; public at webhooks-gateway.wuguishifu.dev)
@@ -108,6 +110,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   clipper-service/           # Deployment, Service and tailnet Ingress for clipper-service (public through the Cloudflare Tunnel)
   janktm-service/            # Deployment, Service and tailnet Ingress for janktm-service
   backups-worker/            # Deployment + ConfigMap for backups-worker (no HTTP server)
+  postgres-backups-service/  # Deployment, Service, tailnet Ingress (behind Authelia) and backup-config.yaml for postgres-backups-service
   notifications-service/     # Deployment, Service and tailnet Ingress for notifications-service
   mcp-service/               # Deployment and Service for mcp-service (public through the Cloudflare Tunnel)
   finance-service/           # Deployment and Service for finance-service (Cloudflare Tunnel, behind Access)
@@ -119,7 +122,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   forgejo/                   # Forgejo and its backup CronJob (to the NAS's Garage)
   mini-release-updater/      # CronJob (every minute) that commits new universe releases to hosts/mini/services/*/release
   bull-board/                # Bull Board Deployment, Service and tailnet Ingress (queue prefixes in its ConfigMap)
-  databases-backup/          # Backup CronJobs and config
+  databases-backup/          # Daily encrypted backup CronJob for the sensitive databases (the universe database is postgres-backups-service's)
   universe-db/               # Migration Job for the `universe` database (see its README)
 
 hosts/                       # Machines outside Kubernetes, managed with their own pull-based reconciler
@@ -136,14 +139,14 @@ keeps its services on the newest universe releases, as Image Updater does for th
 
 Apps deploy in waves to respect dependencies:
 
-| Wave | Apps                                                                                                                                                                                                                                                 |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | cert-manager                                                                                                                                                                                                                                         |
-| 1    | cert-manager-config, coredns-config, postgresql, redis                                                                                                                                                                                               |
-| 2    | argocd-config, infisical, infisical-operator                                                                                                                                                                                                         |
-| 3    | infisical-secrets, media-tools                                                                                                                                                                                                                       |
-| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev, mini-release-updater                                                                                   |
-| 5    | garage-webui (depends on garage), analytics-service, clipper-service, janktm-service, backups-worker, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
+| Wave | Apps                                                                                                                                                                                                                                                                               |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | cert-manager                                                                                                                                                                                                                                                                       |
+| 1    | cert-manager-config, coredns-config, postgresql, redis                                                                                                                                                                                                                             |
+| 2    | argocd-config, infisical, infisical-operator                                                                                                                                                                                                                                       |
+| 3    | infisical-secrets, media-tools                                                                                                                                                                                                                                                     |
+| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev, mini-release-updater                                                                                                                 |
+| 5    | garage-webui (depends on garage), analytics-service, clipper-service, janktm-service, backups-worker, postgres-backups-service, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
 
 ## Secrets Architecture
 

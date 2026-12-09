@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres-backups-service
+  namespace: argocd
+  labels:
+    group: homelab
+    node: luna
+  annotations:
+    # With the other universe services: it writes dead letters to the `universe` database, so it
+    # waits for universe-db's migrations.
+    argocd.argoproj.io/sync-wave: "5"
+    argocd-image-updater.argoproj.io/image-list: "service=ghcr.io/wuguishifu/universe/postgres-backups-service:latest"
+    argocd-image-updater.argoproj.io/service.update-strategy: digest
+    argocd-image-updater.argoproj.io/write-back-method: git:secret:argocd/argocd-image-updater-secret
+    argocd-image-updater.argoproj.io/git-branch: main
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/wuguishifu/homelab.git
+    targetRevision: HEAD
+    path: manifests/postgres-backups-service
+  destination:
+    server: https://kubernetes.default.svc
+    # Shared by every backups service.
+    namespace: backups
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m

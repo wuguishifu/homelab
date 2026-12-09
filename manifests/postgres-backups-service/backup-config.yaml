@@ -1,0 +1,43 @@
+# postgres-backups-service's config (universe platform/postgres/backups-service, which documents
+# every option in backup-config.example.yaml). Mounted at BACKUP_CONFIG_PATH.
+
+tables:
+  # Rows backed up: schema.table, where * matches any run of characters within its part. Every
+  # backup has every table's schema either way.
+  include:
+    # drizzle's migrations table, so a restored database knows which migrations it has.
+    - drizzle.*
+    - finance.*
+    - clipper.*
+    - insights.*
+    - thermo.*
+    - jankbot.*
+  # Rows left out on purpose; wins over include. A table in neither list is left out too, but the
+  # page shows it as unclassified and the service alerts about it until it's added to one.
+  exclude:
+    # Embeddings can be computed again from what they embed.
+    - insights.*_embeddings
+    - clipper.cut_embeddings
+    # Dead letters are only kept until they're retried or dismissed.
+    - queue.*
+    # analytics-service's raw events.
+    - public.events
+
+timezone: UTC
+
+schedules:
+  # R2's lifecycle rules on homelab-backups (set in the Cloudflare dashboard) delete hourly/ after
+  # 1 day and daily/ after 7.
+  hourly:
+    cron: '0 * * * *'
+    prefix: hourly/
+    alertAfter: 3h
+  daily:
+    cron: '30 3 * * *'
+    prefix: daily/
+    alertAfter: 26h
+
+alerts:
+  # Everything in the bucket. R2's free tier is 10 GB-month.
+  totalSizeWarning: 8GB
+  repeatAfter: 12h

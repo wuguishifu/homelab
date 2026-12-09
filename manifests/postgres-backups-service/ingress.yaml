@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: postgres-backups-service
+  namespace: backups
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # Authelia login in front (manifests/authelia/middleware.yaml). The page can start backups and
+    # has no login of its own, so this is its only access control.
+    traefik.ingress.kubernetes.io/router.middlewares: authelia-forwardauth@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - postgres-backups.wuguishifu.dev
+      secretName: postgres-backups-service-tls
+  rules:
+    - host: postgres-backups.wuguishifu.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: postgres-backups-service
+                port:
+                  number: 80

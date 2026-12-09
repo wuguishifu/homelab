@@ -1,0 +1,14 @@
+# On the tailnet it's https://postgres-backups.wuguishifu.dev (ingress.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-backups-service
+  namespace: backups
+spec:
+  selector:
+    app: postgres-backups-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3016
+      protocol: TCP

@@ -18,10 +18,10 @@ data:
           lifecycleRules:
             - prefix: 'hourly/'
               retentionPolicy: 'delete'
-              ttl: '3d'
+              ttl: '1d'
             - prefix: 'daily/'
               retentionPolicy: 'delete'
-              ttl: '90d'
+              ttl: '7d'
 
       - name: 'Cloudflare R2 — secrets'
         bucketName: 'secrets'

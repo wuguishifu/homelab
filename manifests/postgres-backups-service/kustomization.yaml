@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Image Updater writes its digest override to .argocd-source-postgres-backups-service.yaml alongside this.
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+# The service reads backup-config.yaml only at startup. Generated, so its name carries a hash of the
+# contents and editing the file rolls the Deployment.
+configMapGenerator:
+  - name: postgres-backups-config
+    namespace: backups
+    files:
+      - backup-config.yaml
+  - name: postgres-backups-env
+    namespace: backups
+    literals:
+      - BACKUP_CONFIG_PATH=/config/backup-config.yaml
+      # Stops a hung dump; a run takes seconds.
+      - PG_DUMP_TIMEOUT_MINUTES=30
+# On luna, the side-project node (see "Nodes" in AGENTS.md).
+components:
+  - ../components/luna
