@@ -1,0 +1,73 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgresql-dev
+  namespace: argocd
+  labels:
+    group: databases
+    node: sol
+  annotations:
+    # After infisical-secrets (wave 3), which creates postgresql-dev-secrets.
+    argocd.argoproj.io/sync-wave: "4"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.bitnami.com/bitnami
+    chart: postgresql
+    targetRevision: 18.5.16
+    helm:
+      values: |
+        # A PostgreSQL for development, separate from the shared one so dev machines can migrate and
+        # seed freely without touching prod data. Starts with only the default `postgres` database
+        # and superuser; add databases and roles through pgAdmin (registered there as `dev`).
+        # Tailnet: pg-dev.wuguishifu.dev:5433.
+        fullnameOverride: postgresql-dev
+        auth:
+          existingSecret: postgresql-dev-secrets
+          secretKeys:
+            adminPasswordKey: POSTGRES_PASSWORD
+        primary:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          persistence:
+            enabled: true
+            size: 5Gi
+        extraDeploy:
+          # Same as postgresql-tailnet in postgresql.yaml, on 5433 because the shared PostgreSQL
+          # already holds 5432 on sol's IP. The wildcard DNS sends pg-dev.wuguishifu.dev to sol. In-cluster,
+          # use postgresql-dev.databases:5432.
+          - apiVersion: v1
+            kind: Service
+            metadata:
+              name: postgresql-dev-tailnet
+              namespace: databases
+            spec:
+              type: LoadBalancer
+              allocateLoadBalancerNodePorts: false
+              loadBalancerSourceRanges:
+                - 100.64.0.0/10
+                # Tailscale's SNAT of forwarded tailnet traffic; see redis.yaml.
+                - 10.42.0.1/32
+              selector:
+                app.kubernetes.io/name: postgresql
+                app.kubernetes.io/instance: postgresql-dev
+                app.kubernetes.io/component: primary
+              ports:
+                - name: tcp-postgresql
+                  port: 5433
+                  targetPort: tcp-postgresql
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: databases
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
