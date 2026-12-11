@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/postgres-backups-service@sha256:8ee8d9929ca10009ec057d2caedc6dd38efe79634d7ffe6f3742633e044aeb01
+  - ghcr.io/wuguishifu/universe/postgres-backups-service@sha256:7f05403b554aae30692b38041adfed1cdfec708001ad4bcfc6bfea82241d6345
