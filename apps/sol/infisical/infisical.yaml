@@ -22,7 +22,7 @@ spec:
           replicaCount: 1
           image:
             repository: infisical/infisical
-            tag: "v0.158.0"
+            tag: "v0.167.26"
             pullPolicy: IfNotPresent
           # Chart default is a 1000Mi limit; steady-state usage sits around 850Mi.
           resources:
