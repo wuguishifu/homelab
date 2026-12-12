@@ -80,11 +80,6 @@ identity_providers:
         rules:
           - policy: two_factor
             subject: group:admins
-    # Authelia puts profile and email claims only in userinfo by default; these clients read them
-    # from the ID token.
-    claims_policies:
-      infisical:
-        id_token: [email, email_verified, name, preferred_username]
     clients:
       - client_id: argocd
         client_name: Argo CD
@@ -176,24 +171,6 @@ identity_providers:
           - https://mcp.wuguishifu.dev/oauth/callback
           - http://localhost:3012/oauth/callback
         scopes: [openid]
-        response_types: [code]
-        grant_types: [authorization_code]
-        access_token_signed_response_alg: none
-        userinfo_signed_response_alg: none
-        token_endpoint_auth_method: client_secret_basic
-      # Infisical's OIDC SSO (needs its license). The org keeps password login as the fallback:
-      # don't turn on "Enforce OIDC SSO", since Authelia's own secrets come from Infisical.
-      - client_id: infisical
-        client_name: Infisical
-        client_secret: {{ secret "/secrets/INFISICAL_CLIENT_SECRET_DIGEST" | msquote }}
-        claims_policy: infisical
-        public: false
-        authorization_policy: two_factor
-        require_pkce: true
-        pkce_challenge_method: S256
-        redirect_uris:
-          - https://infisical.wuguishifu.dev/api/v1/sso/oidc/callback
-        scopes: [openid, email, profile]
         response_types: [code]
         grant_types: [authorization_code]
         access_token_signed_response_alg: none
