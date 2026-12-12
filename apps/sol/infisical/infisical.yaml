@@ -34,6 +34,13 @@ spec:
           # This secret is mounted as env vars — must contain ENCRYPTION_KEY, AUTH_SECRET,
           # DB_CONNECTION_URI, REDIS_URL, and SITE_URL.
           kubeSecretRef: infisical-secrets
+          extraEnv:
+            # Infisical refuses URLs that resolve to private IPs (SSRF protection), and everything on
+            # *.wuguishifu.dev does: Tailscale IPs outside the cluster, ClusterIPs via the CoreDNS
+            # rewrite inside it. Needed for Authelia's OIDC discovery URL. Only admins can
+            # configure the URLs this opens up (SSO, app connections, dynamic secrets).
+            - name: ALLOW_INTERNAL_IP_CONNECTIONS
+              value: "true"
 
         ingress:
           enabled: true
