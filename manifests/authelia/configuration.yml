@@ -80,6 +80,11 @@ identity_providers:
         rules:
           - policy: two_factor
             subject: group:admins
+    # Authelia puts profile and email claims only in userinfo by default; these clients read them
+    # from the ID token.
+    claims_policies:
+      infisical:
+        id_token: [email, email_verified, name, preferred_username]
     clients:
       - client_id: argocd
         client_name: Argo CD
@@ -181,6 +186,7 @@ identity_providers:
       - client_id: infisical
         client_name: Infisical
         client_secret: {{ secret "/secrets/INFISICAL_CLIENT_SECRET_DIGEST" | msquote }}
+        claims_policy: infisical
         public: false
         authorization_policy: two_factor
         require_pkce: true
