@@ -35,7 +35,7 @@ data:
               ttl: '90d'
 
       - name: 'Amazon S3'
-        bucketName: 'secrets-404688195731-us-east-2-an'
+        bucketName: 'universe-secrets-713134443600-us-east-2-an'
         region: 'us-east-2'
         accessKeyIdName: 'S3_ACCESS_KEY_ID'
         secretAccessKeyName: 'S3_SECRET_ACCESS_KEY'
