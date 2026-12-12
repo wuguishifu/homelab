@@ -2,7 +2,7 @@
 
 Single sign-on at `https://auth.wuguishifu.dev` (tailnet only, like everything on `*.wuguishifu.dev`).
 It is an OpenID Connect provider for apps that support OIDC (ArgoCD, Beszel, pgAdmin, Forgejo,
-mcp-service) and a Traefik forward-auth endpoint in front of apps that don't: RedisInsight, Garage
+mcp-service, Infisical) and a Traefik forward-auth endpoint in front of apps that don't: RedisInsight, Garage
 WebUI, thermo-automation and backup-manager (no login of their own), and Redash (which takes the
 user from the `Remote-Email` header).
 
@@ -14,7 +14,7 @@ with a content hash, so editing it restarts the pod.
 To upgrade, bump the image tag in `deployment.yaml`. The schema migrates on start.
 
 Vaultwarden is deliberately left out: if Authelia breaks, the password manager has to still work.
-ArgoCD, Beszel, pgAdmin and Forgejo keep their local admin logins as a fallback.
+ArgoCD, Beszel, pgAdmin, Forgejo and Infisical keep their local admin logins as a fallback.
 
 ## Setup
 
@@ -50,26 +50,41 @@ ArgoCD, Beszel, pgAdmin and Forgejo keep their local admin logins as a fallback.
 Infisical `homelab` project, `prod` environment, `/authelia` (→ `authelia-secrets`, mounted at
 `/secrets`):
 
-| Key                            | Description                                                                                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SESSION_SECRET`               | `authelia crypto rand --length 64 --charset alphanumeric`                                                                                                                |
-| `STORAGE_ENCRYPTION_KEY`       | Same command. Encrypts the 2FA data in the database. Never change it once set                                                                                            |
-| `OIDC_HMAC_SECRET`             | Same command                                                                                                                                                             |
-| `OIDC_JWKS_KEY`                | Signs ID tokens. `authelia crypto pair rsa generate --bits 2048 --directory /keys`, then paste `private.pem`                                                             |
-| `STORAGE_POSTGRES_PASSWORD`    | The `authelia` role's password from step 1                                                                                                                               |
-| `REDIS_PASSWORD`               | `REDIS_PASSWORD` from `database-credentials`                                                                                                                             |
-| `USERS_DATABASE`               | The users file (below)                                                                                                                                                   |
-| `ARGOCD_CLIENT_SECRET_DIGEST`  | `Digest` from `authelia crypto hash generate pbkdf2 --variant sha512 --random --random.length 72 --random.charset rfc3986`. The `Random Password` goes to `/argocd/oidc` |
-| `BESZEL_CLIENT_SECRET_DIGEST`  | `Digest` from the same command. The `Random Password` goes into Beszel (see `manifests/beszel/README.md`)                                                                |
-| `PGADMIN_CLIENT_SECRET_DIGEST` | `Digest` from the same command. The `Random Password` goes to `/pgadmin` as `PGADMIN_OIDC_CLIENT_SECRET`                                                                 |
-| `FORGEJO_CLIENT_SECRET_DIGEST` | `Digest` from the same command. The `Random Password` goes into Forgejo once (see `manifests/forgejo/README.md`)                                                         |
-| `MCP_CLIENT_SECRET_DIGEST`     | `Digest` from the same command. The `Random Password` goes to universe `/platform/mcp/service` as `AUTHELIA_CLIENT_SECRET` (see `manifests/mcp-service/README.md`)       |
+| Key                              | Description                                                                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SESSION_SECRET`                 | `authelia crypto rand --length 64 --charset alphanumeric`                                                                                                                |
+| `STORAGE_ENCRYPTION_KEY`         | Same command. Encrypts the 2FA data in the database. Never change it once set                                                                                            |
+| `OIDC_HMAC_SECRET`               | Same command                                                                                                                                                             |
+| `OIDC_JWKS_KEY`                  | Signs ID tokens. `authelia crypto pair rsa generate --bits 2048 --directory /keys`, then paste `private.pem`                                                             |
+| `STORAGE_POSTGRES_PASSWORD`      | The `authelia` role's password from step 1                                                                                                                               |
+| `REDIS_PASSWORD`                 | `REDIS_PASSWORD` from `database-credentials`                                                                                                                             |
+| `USERS_DATABASE`                 | The users file (below)                                                                                                                                                   |
+| `ARGOCD_CLIENT_SECRET_DIGEST`    | `Digest` from `authelia crypto hash generate pbkdf2 --variant sha512 --random --random.length 72 --random.charset rfc3986`. The `Random Password` goes to `/argocd/oidc` |
+| `BESZEL_CLIENT_SECRET_DIGEST`    | `Digest` from the same command. The `Random Password` goes into Beszel (see `manifests/beszel/README.md`)                                                                |
+| `PGADMIN_CLIENT_SECRET_DIGEST`   | `Digest` from the same command. The `Random Password` goes to `/pgadmin` as `PGADMIN_OIDC_CLIENT_SECRET`                                                                 |
+| `FORGEJO_CLIENT_SECRET_DIGEST`   | `Digest` from the same command. The `Random Password` goes into Forgejo once (see `manifests/forgejo/README.md`)                                                         |
+| `MCP_CLIENT_SECRET_DIGEST`       | `Digest` from the same command. The `Random Password` goes to universe `/platform/mcp/service` as `AUTHELIA_CLIENT_SECRET` (see `manifests/mcp-service/README.md`)       |
+| `INFISICAL_CLIENT_SECRET_DIGEST` | `Digest` from the same command. The `Random Password` goes into Infisical's OIDC settings (below)                                                                        |
 
 Infisical `/argocd/oidc` (→ `argocd-oidc` in `argocd`):
 
 | Key                  | Description                                    |
 | -------------------- | ---------------------------------------------- |
 | `OIDC_CLIENT_SECRET` | The plaintext of `ARGOCD_CLIENT_SECRET_DIGEST` |
+
+### Infisical SSO
+
+Infisical's OIDC is a licensed feature (the homelab license covers it). Add
+`INFISICAL_CLIENT_SECRET_DIGEST` to `/authelia` **before** pushing the client, or Authelia won't
+start. Then in Infisical, verify the email domain of your Authelia user, and under
+**Organization Settings → Single Sign-On → OIDC** set:
+
+- Configuration type: Discovery URL, `https://auth.wuguishifu.dev/.well-known/openid-configuration`
+- JWT signature algorithm: RS256
+- Client ID `infisical`, client secret: the `Random Password`
+
+Enable it, but leave **Enforce OIDC SSO** off: Authelia gets its secrets from Infisical, so the
+password login is the way back in. Organization admins can also use `/login/admin`.
 
 ### Users
 
