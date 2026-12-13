@@ -1,5 +1,6 @@
-# Tailnet only, like everything on *.wuguishifu.dev: for starting scans and reprocessing (curl now,
-# an admin page later). Every route but /api/health and /api/version needs API_TOKEN.
+# Tailnet only, like everything on *.wuguishifu.dev: for the admin routes (reprocessing, backup
+# retries), which need API_TOKEN. janktm-web's browsers use a public Cloudflare Tunnel route; see
+# README.md.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

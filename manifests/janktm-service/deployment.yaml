@@ -10,13 +10,11 @@ data:
   ALBUM_DERIVED_BUCKET: janktm-album-derived
   # For capture times without an offset (most EXIF).
   ALBUM_DEFAULT_TIME_ZONE: America/Los_Angeles
-  # Files whose metadata a scan reads at once (small ranged reads from Garage).
-  ALBUM_SCAN_CONCURRENCY: "8"
 ---
-# The janktm photo album's backend: scans the originals bucket into Convex (album/* functions), and
-# queues each photo's and video's thumbnails, previews and hover loops on the ffmpeg worker on the
-# mini as BullMQ flows in the shared Redis. It never touches media itself: metadata comes from
-# ranged reads, and the site gets presigned URLs from Convex.
+# The janktm photo album's backend (the `janktm_album` schema), and search for janktm-web. Browsers
+# upload straight to Garage on URLs it signs; each item becomes BullMQ flows in the shared Redis, an
+# ffmpeg job on the mini's ffmpeg worker and a backup on backups-worker. It never touches media
+# itself: metadata comes from ranged reads, and browsers get presigned URLs.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -32,7 +30,7 @@ spec:
       labels:
         app: janktm-service
     spec:
-      # A scan or reprocess cut off here is retried by BullMQ and is safe to redo.
+      # A promotion or reprocess cut off here is retried by BullMQ and is safe to redo.
       terminationGracePeriodSeconds: 30
       containers:
         - name: janktm-service
@@ -49,7 +47,8 @@ spec:
                 name: janktm-service-s3
             - secretRef:
                 name: janktm-service-redis
-            # CONVEX_URL; not a secretsPath, since locally it comes from hasConvex.
+            # CONVEX_URL and CONVEX_SITE_URL; not a secretsPath, since locally they come from
+            # hasConvex.
             - secretRef:
                 name: janktm-service-convex
             - secretRef:
@@ -64,7 +63,6 @@ spec:
               cpu: 50m
               memory: 128Mi
             limits:
-              # A full scan holds the bucket's listing (~13k objects) and a batch's metadata.
               memory: 512Mi
           livenessProbe:
             httpGet:
