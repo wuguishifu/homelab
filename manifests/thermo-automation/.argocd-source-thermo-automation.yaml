@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/thermo-automation-service@sha256:da86f6eb82f137d4e4e1a4d5ee520aaf2d03d09f7aa21f00974e7f42767e9009
+  - ghcr.io/wuguishifu/universe/thermo-automation-service@sha256:a97790735371d1ed7c2022ea73bed44c5f76342e6fd7ec0e6a7243db54ef4e4a
