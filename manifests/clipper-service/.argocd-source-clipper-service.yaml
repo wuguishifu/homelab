@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/clipper-service@sha256:2f0477c02e2ef0c6eb9fb9b8892ebda1652c49fd771b25f5b562005c65177728
+  - ghcr.io/wuguishifu/universe/clipper-service@sha256:810d919de22916e151a5524009ff2f9283351ae4028322b450ee4dadfa82484c
