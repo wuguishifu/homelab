@@ -13,12 +13,14 @@ tables:
     - thermo.*
     - jankbot.*
     - janktm_album.*
+    - memories.*
   # Rows left out on purpose; wins over include. A table in neither list is left out too, but the
   # page shows it as unclassified and the service alerts about it until it's added to one.
   exclude:
     # Embeddings can be computed again from what they embed.
     - insights.*_embeddings
     - clipper.cut_embeddings
+    - memories.item_embeddings
     # Dead letters are only kept until they're retried or dismissed.
     - queue.*
     # analytics-service's raw events.

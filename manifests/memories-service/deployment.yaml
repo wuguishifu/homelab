@@ -1,0 +1,81 @@
+# Non-secret settings. Secrets come from Infisical; see README.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: memories-service-env
+  namespace: memories-service
+data:
+  # In production Garage (the NAS), like everything /platform/s3 points at. These are the defaults;
+  # the backup bucket is in AWS and comes from Infisical.
+  MEMORIES_INCOMING_BUCKET: memories-incoming
+  MEMORIES_ORIGINALS_BUCKET: memories
+  MEMORIES_DERIVED_BUCKET: memories-derived
+  # For capture times without an offset (most EXIF).
+  MEMORIES_DEFAULT_TIME_ZONE: America/Los_Angeles
+---
+# The memories photo library's backend: shared family albums in the `memories` schema. Browsers
+# upload straight to Garage on URLs it signs; each item becomes BullMQ flows in the shared Redis,
+# an ffmpeg job on the mini's ffmpeg worker and a backup on backups-worker, each with a job back
+# here that records the result.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: memories-service
+  namespace: memories-service
+spec:
+  # Live events stay in the process, so it runs as one instance.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: memories-service
+  template:
+    metadata:
+      labels:
+        app: memories-service
+    spec:
+      # A promotion or reprocess cut off here is retried by BullMQ and is safe to redo.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: memories-service
+          image: ghcr.io/wuguishifu/universe/memories-service:latest
+          env:
+            - name: ENVIRONMENT
+              value: production
+          # In secretsPaths order (universe projects/memories/service/environment-config.json): a
+          # key in a later source wins. The ConfigMap is last, so its settings win over Infisical.
+          envFrom:
+            - secretRef:
+                name: memories-service-postgres
+            - secretRef:
+                name: memories-service-s3
+            - secretRef:
+                name: memories-service-redis
+            # CONVEX_URL and CONVEX_SITE_URL; not a secretsPath, since locally they come from
+            # hasConvex.
+            - secretRef:
+                name: memories-service-convex
+            - secretRef:
+                name: memories-service-secrets
+            - configMapRef:
+                name: memories-service-env
+          ports:
+            - name: http
+              containerPort: 3017
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3017
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3017
+            initialDelaySeconds: 5
+            periodSeconds: 10

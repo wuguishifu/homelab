@@ -1,0 +1,16 @@
+# In-cluster: http://memories-service.memories-service.svc.cluster.local. From the tailnet, use the
+# Ingress (https://memories-service.wuguishifu.dev); browsers use the public Cloudflare Tunnel route,
+# memories-api.wuguishifu.dev (see README.md).
+apiVersion: v1
+kind: Service
+metadata:
+  name: memories-service
+  namespace: memories-service
+spec:
+  selector:
+    app: memories-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3017
+      protocol: TCP
