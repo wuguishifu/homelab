@@ -5,6 +5,8 @@ metadata:
   name: janktm-service-env
   namespace: janktm-service
 data:
+  # The in-cluster analytics-service, which processing timings are sent to.
+  ANALYTICS_SERVICE_BASE_URL: "http://analytics-service.analytics-service.svc.cluster.local"
   # In production Garage (the NAS), like everything /platform/s3 points at.
   ALBUM_ORIGINALS_BUCKET: janktm-album
   ALBUM_DERIVED_BUCKET: janktm-album-derived
@@ -47,6 +49,8 @@ spec:
                 name: janktm-service-s3
             - secretRef:
                 name: janktm-service-redis
+            - secretRef:
+                name: janktm-service-analytics-client
             # CONVEX_URL and CONVEX_SITE_URL; not a secretsPath, since locally they come from
             # hasConvex.
             - secretRef:

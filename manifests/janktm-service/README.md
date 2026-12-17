@@ -40,13 +40,14 @@ Infisical `universe` project, `prod` environment. The app reads the same paths a
 Convex's URLs, each synced to its own Secret and loaded in this order, so a key in a later path
 wins:
 
-| Path                       | Secret                    | Keys                                                                                                                |
-| -------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `/platform/postgres`       | `janktm-service-postgres` | `UNIVERSE_DB_CONNECTION_STRING`                                                                                     |
-| `/platform/s3`             | `janktm-service-s3`       | `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` |
-| `/platform/redis`          | `janktm-service-redis`    | `REDIS_URL`                                                                                                         |
-| `/platform/convex/app`     | `janktm-service-convex`   | `CONVEX_URL`, `CONVEX_SITE_URL`                                                                                     |
-| `/projects/janktm/service` | `janktm-service-secrets`  | `API_TOKEN`, `JANKTM_WEB_ORIGINS`, `ALBUM_BACKUP_BUCKET`                                                            |
+| Path                         | Secret                            | Keys                                                                                                                |
+| ---------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `/platform/postgres`         | `janktm-service-postgres`         | `UNIVERSE_DB_CONNECTION_STRING`                                                                                     |
+| `/platform/s3`               | `janktm-service-s3`               | `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` |
+| `/platform/redis`            | `janktm-service-redis`            | `REDIS_URL`                                                                                                         |
+| `/platform/analytics/client` | `janktm-service-analytics-client` | `ANALYTICS_SERVICE_API_TOKEN`                                                                                       |
+| `/platform/convex/app`       | `janktm-service-convex`           | `CONVEX_URL`, `CONVEX_SITE_URL`                                                                                     |
+| `/projects/janktm/service`   | `janktm-service-secrets`          | `API_TOKEN`, `JANKTM_WEB_ORIGINS`, `ALBUM_BACKUP_BUCKET`                                                            |
 
 - `/platform/s3` is production Garage (the NAS), the same key the ffmpeg worker and backups-worker
   use, so they see the same buckets. It needs read and write on `janktm-album-incoming`,
@@ -56,6 +57,8 @@ wins:
   media URLs for browsers are signed for it, since `S3_ENDPOINT` is only reachable on the tailnet.
 - `REDIS_URL` must be the Redis the ffmpeg, backups and embeddings workers use (sol's, which the
   mini reaches as `redis.wuguishifu.dev`): flows only work within one Redis.
+- `ANALYTICS_SERVICE_BASE_URL` (the in-cluster analytics-service) is set in `deployment.yaml`'s
+  ConfigMap, which is loaded last and wins. The service doesn't start without it and the token.
 - `CONVEX_SITE_URL` is Convex Auth's JWT issuer. It has to be the deployment janktm-web signs in
   with, or every signed-in request is a 401.
 - `JANKTM_WEB_ORIGINS` is janktm-web's origins, comma-separated, for CORS.

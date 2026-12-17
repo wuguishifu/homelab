@@ -38,13 +38,14 @@ Infisical `universe` project, `prod` environment. The app reads the same paths a
 Convex's URLs, each synced to its own Secret and loaded in this order, so a key in a later path
 wins:
 
-| Path                         | Secret                      | Keys                                                                                                                |
-| ---------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `/platform/postgres`         | `memories-service-postgres` | `UNIVERSE_DB_CONNECTION_STRING`                                                                                     |
-| `/platform/s3`               | `memories-service-s3`       | `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` |
-| `/platform/redis`            | `memories-service-redis`    | `REDIS_URL`                                                                                                         |
-| `/platform/convex/app`       | `memories-service-convex`   | `CONVEX_URL`, `CONVEX_SITE_URL`                                                                                     |
-| `/projects/memories/service` | `memories-service-secrets`  | `API_TOKEN`, `MEMORIES_WEB_ORIGINS`, `MEMORIES_BACKUP_BUCKET`                                                       |
+| Path                         | Secret                              | Keys                                                                                                                |
+| ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `/platform/postgres`         | `memories-service-postgres`         | `UNIVERSE_DB_CONNECTION_STRING`                                                                                     |
+| `/platform/s3`               | `memories-service-s3`               | `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` |
+| `/platform/redis`            | `memories-service-redis`            | `REDIS_URL`                                                                                                         |
+| `/platform/analytics/client` | `memories-service-analytics-client` | `ANALYTICS_SERVICE_API_TOKEN`                                                                                       |
+| `/platform/convex/app`       | `memories-service-convex`           | `CONVEX_URL`, `CONVEX_SITE_URL`                                                                                     |
+| `/projects/memories/service` | `memories-service-secrets`          | `API_TOKEN`, `MEMORIES_WEB_ORIGINS`, `MEMORIES_BACKUP_BUCKET`                                                       |
 
 - `/platform/s3` is production Garage (the NAS), the same key the ffmpeg worker and backups-worker
   use, so they see the same buckets. It needs read and write on `memories-incoming`, `memories`
@@ -53,6 +54,8 @@ wins:
   for it, since a presigned URL only works at the host it was signed for.
 - `REDIS_URL` must be the Redis the ffmpeg worker and backups-worker use: flows only work within
   one Redis.
+- `ANALYTICS_SERVICE_BASE_URL` (the in-cluster analytics-service) is set in `deployment.yaml`'s
+  ConfigMap, which is loaded last and wins. The service doesn't start without it and the token.
 - `CONVEX_SITE_URL` is Convex Auth's JWT issuer. It has to be the deployment memories-web signs in
   with, or every signed-in request is a 401.
 - `API_TOKEN` is a random string (`openssl rand -hex 32`), for the admin routes.

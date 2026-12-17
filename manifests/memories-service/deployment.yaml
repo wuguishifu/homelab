@@ -5,6 +5,8 @@ metadata:
   name: memories-service-env
   namespace: memories-service
 data:
+  # The in-cluster analytics-service, which processing timings are sent to.
+  ANALYTICS_SERVICE_BASE_URL: "http://analytics-service.analytics-service.svc.cluster.local"
   # In production Garage (the NAS), like everything /platform/s3 points at. These are the defaults;
   # the backup bucket is in AWS and comes from Infisical.
   MEMORIES_INCOMING_BUCKET: memories-incoming
@@ -50,6 +52,8 @@ spec:
                 name: memories-service-s3
             - secretRef:
                 name: memories-service-redis
+            - secretRef:
+                name: memories-service-analytics-client
             # CONVEX_URL and CONVEX_SITE_URL; not a secretsPath, since locally they come from
             # hasConvex.
             - secretRef:
