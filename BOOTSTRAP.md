@@ -228,8 +228,8 @@ The `InfisicalSecret` in `manifests/infisical-secrets/ghcr-credentials.yaml` syn
 
 ## Adding a node
 
-The cluster has one server (sol) and agents for side projects (luna). The nodes talk over
-Tailscale, not the LAN, because an agent isn't guaranteed to stay on sol's LAN: each node's
+The cluster has one server (sol) and agents: luna for side projects, and terra on the
+NAS's LAN. The nodes talk over Tailscale, not the LAN, because the agents aren't all on sol's LAN: each node's
 `node-ip` is its Tailscale IP and flannel's VXLAN runs on `tailscale0`. If the tailnet has ACLs,
 the nodes need to reach each other on TCP 6443 (agent → server), TCP 10250 (kubelet) and UDP 8472
 (flannel VXLAN).
@@ -309,5 +309,10 @@ kubectl get nodes -o wide                   # luna Ready, INTERNAL-IP its Tailsc
 kubectl describe node luna | grep Taints    # wuguishifu.dev/projects=true:NoSchedule
 kubectl -n media-tools get pods -o wide     # media-tools running on luna
 ```
+
+A new node also needs its own component (copy `manifests/components/luna` and change the name) and
+`apps/<node>/` folder. If it already runs its own firewall rules (terra's are in
+`/etc/iptables/rules.v4`, for WireGuard), don't run `netfilter-persistent save` once k3s is on it: that
+would save k3s's rules too and restore stale ones at boot.
 
 To put an app on the node, see "Nodes" in `AGENTS.md`.

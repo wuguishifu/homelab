@@ -1,0 +1,42 @@
+# Puts every Deployment and Job of the kustomization that lists this component onto terra, the
+# node on the NAS's LAN: pinned to it, and allowed past its taint. See "Nodes" in AGENTS.md.
+#
+#   components:
+#     - ../components/terra
+#
+# Tolerations have no merge key, so this replaces any the workload sets itself.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: terra
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              kubernetes.io/hostname: terra
+            tolerations:
+              - key: wuguishifu.dev/projects
+                operator: Exists
+                effect: NoSchedule
+  - target:
+      kind: Job
+    patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: terra
+      spec:
+        template:
+          spec:
+            nodeSelector:
+              kubernetes.io/hostname: terra
+            tolerations:
+              - key: wuguishifu.dev/projects
+                operator: Exists
+                effect: NoSchedule

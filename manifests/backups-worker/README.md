@@ -9,6 +9,11 @@ uploaded original once it's an item, and keep where its copy is (their `item_bac
 Each copy is checked end to end by a full-object CRC64NVME, and backups are append-only: the IAM
 user can't delete anything, and a copy that's already there is skipped rather than uploaded again.
 
+It runs on terra, which is on the NAS's LAN: objects come off Garage over the LAN and cross the
+internet once, on their way to AWS. `s3.wuguishifu.dev` is the NAS's Tailscale IP, and Tailscale
+connects the two directly (`tailscale ping nas` on terra shows a `192.168.4.x` address). Postgres
+(`pg.wuguishifu.dev`) is on the NAS too; Redis is still sol's, over Tailscale.
+
 It runs in the `backups` namespace, which is meant for every backups service (backup-manager moves
 here once it's part of universe's `platform/backups/`). It has no HTTP server, so no Service,
 Ingress or probes.
