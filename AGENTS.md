@@ -129,13 +129,14 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   universe-db/               # Migration Job for the `universe` database (see its README)
 
 hosts/                       # Machines outside Kubernetes, managed with their own pull-based reconciler
-  mini/                      # Apple M4 Mac mini: services run natively under launchd (see its README)
+  mini/                      # The two Mac minis (M4, and `ss-mini`, an M5 Pro): services run natively under launchd (see its README)
 ```
 
-Not everything runs in k3s: `hosts/mini/` describes services that run natively on the Mac mini
-(e.g. transcription-worker, which needs Apple Silicon's GPU). The mini pulls this repo every
-minute and applies it, the same GitOps model as ArgoCD; `mini-release-updater`, a CronJob on sol,
-keeps its services on the newest universe releases, as Image Updater does for the cluster. See
+Not everything runs in k3s: `hosts/mini/` describes services that run natively on two Mac minis
+(e.g. transcription-worker, which needs Apple Silicon's GPU). Each mini pulls this repo every
+minute and applies it, the same GitOps model as ArgoCD. Both run the same services, sharing the
+BullMQ queues; settings for just one go in `hosts/mini/overrides/<host>/`. `mini-release-updater`, a CronJob on sol,
+keeps their services on the newest universe releases, as Image Updater does for the cluster. See
 `hosts/mini/README.md`.
 
 ## Sync Wave Order

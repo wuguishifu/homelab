@@ -3,7 +3,9 @@
 #   - pulls the repo and installs the host Brewfile's dependencies (e.g. Node)
 #   - for each services/<name>/: installs the pinned release from wuguishifu/universe and
 #     (re)starts it under launchd whenever anything in that directory changes
-#   - stops services whose directory was removed (their data is kept)
+#   - stops services whose directory was removed, or that this machine's overrides turn off with
+#     ENABLED=false (their data is kept)
+# Settings in overrides/<host>/<name>/ apply only to the machine named <host> in ~/.homelab/host.
 # Runs every minute via launchd (see setup.sh); safe to run by hand. Only logs when it acts.
 #
 # Knobs, mainly for testing: HOMELAB_HOME, HOMELAB_SKIP_PULL=1, HOMELAB_RELEASE_DIR=<dir of
@@ -13,6 +15,9 @@ set -euo pipefail
 HOMELAB_HOME="${HOMELAB_HOME:-$HOME/.homelab}"
 REPO_DIR="$HOMELAB_HOME/repo"
 HOST_DIR="$REPO_DIR/hosts/mini"
+# setup.sh writes this machine's name to ~/.homelab/host; without it there are no overrides.
+HOST_NAME=$(cat "$HOMELAB_HOME/host" 2> /dev/null || true)
+OVERRIDES_DIR="$HOST_DIR/overrides/${HOST_NAME:-none}"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
 LABEL_PREFIX="dev.wuguishifu.homelab.svc"
 RELEASES_REPO="wuguishifu/universe"
@@ -31,11 +36,36 @@ if [ -z "${HOMELAB_RECONCILE_COPY:-}" ]; then
   HOMELAB_RECONCILE_COPY=1 exec /bin/bash "$HOMELAB_HOME/.reconcile.sh" "$@"
 fi
 
+# A host-side setting: service.env's, unless this machine's override sets it.
+service_setting() {
+  local name="$1" key="$2" default="$3"
+  (
+    # shellcheck source=/dev/null
+    . "$HOST_DIR/services/$name/service.env"
+    if [ -f "$OVERRIDES_DIR/$name/service.env" ]; then
+      # shellcheck source=/dev/null
+      . "$OVERRIDES_DIR/$name/service.env"
+    fi
+    echo "${!key:-$default}"
+  )
+}
+
+# Whether this machine should run the service.
+wanted() {
+  [ -d "$HOST_DIR/services/$1" ] && [ "$(service_setting "$1" ENABLED true)" != false ]
+}
+
 fingerprint() {
-  # Everything that should restart the service when it changes.
+  # Everything that should restart the service when it changes. Only this machine's overrides, so
+  # tuning one machine doesn't restart the others.
   local svc_src="$1"
+  local overrides
+  overrides="$OVERRIDES_DIR/$(basename "$svc_src")"
   {
     find "$svc_src" -type f | LC_ALL=C sort | xargs shasum -a 256
+    if [ -d "$overrides" ]; then
+      find "$overrides" -type f | LC_ALL=C sort | xargs shasum -a 256
+    fi
     shasum -a 256 "$HOST_DIR/run-service.sh"
   } | shasum -a 256 | cut -d' ' -f1
 }
@@ -167,10 +197,7 @@ reconcile_service() {
   install_release "$name" "$tag"
 
   local exit_timeout
-  exit_timeout=$(
-    # shellcheck source=/dev/null
-    . "$svc_src/service.env" && echo "${EXIT_TIMEOUT:-30}"
-  )
+  exit_timeout=$(service_setting "$name" EXIT_TIMEOUT 30)
   mkdir -p "$AGENTS_DIR"
   write_plist "$name" "$plist" "$exit_timeout"
   ln -sfn "releases/$tag" "$svc_home/current"
@@ -222,20 +249,21 @@ fi
 for svc_src in "$HOST_DIR"/services/*/; do
   [ -d "$svc_src" ] || continue
   name=$(basename "$svc_src")
+  wanted "$name" || continue
   if ! /bin/bash "$0" service "$name"; then
     log "$name: reconcile failed; the previous version (if any) is still running"
   fi
 done
 
-# Stop services whose directory was removed from the repo. Data and releases are kept.
+# Stop services removed from the repo or turned off on this machine. Data and releases are kept.
 for plist in "$AGENTS_DIR/$LABEL_PREFIX".*.plist; do
   [ -e "$plist" ] || continue
   name=$(basename "$plist" .plist)
   name=${name#"$LABEL_PREFIX".}
-  [ -d "$HOST_DIR/services/$name" ] && continue
+  wanted "$name" && continue
   stop_service "$LABEL_PREFIX.$name" "$(plutil -extract ExitTimeOut raw "$plist" 2> /dev/null || echo 30)" || true
   rm -f "$plist" "$HOMELAB_HOME/services/$name/applied"
-  log "$name: removed from the repo, stopped (data kept in $HOMELAB_HOME/services/$name)"
+  log "$name: removed from the repo or turned off here, stopped (data kept in $HOMELAB_HOME/services/$name)"
 done
 
 # launchd appends to log files, so copy-and-truncate keeps them bounded.

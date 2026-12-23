@@ -13,9 +13,9 @@ wildcards, and the pod restarted after the ConfigMap syncs (it reads the list on
 | `jankbot-queue`                                | jankbot core, stitcher and gateways (incl. `voice-commands-<bot>`) |
 | `clipper-queue`                                | clipper-service                                                    |
 | `notifications-queue`                          | notifications-service and its clients                              |
-| `transcription-worker-queue`                   | transcription-worker on the mini and its clients                   |
-| `ffmpeg-worker-queue`                          | ffmpeg-worker on the mini and its clients                          |
-| `embeddings-worker-queue`                      | embeddings-worker and embeddings-image-worker on the mini, clients |
+| `transcription-worker-queue`                   | transcription-worker on the minis and its clients                  |
+| `ffmpeg-worker-queue`                          | ffmpeg-worker on the minis and its clients                         |
+| `embeddings-worker-queue`                      | embeddings-worker, embeddings-image-worker on the minis, clients   |
 | `janktm-service-queue`                         | janktm-service (`album-scan`, `album-reprocess`, `album-complete`) |
 | `backups-worker-queue`                         | backups-worker and its clients (`backup-queue`)                    |
 | `webhooks-gateway-queue`                       | webhooks-gateway-service (`webhooks-gateway-forward`)              |
