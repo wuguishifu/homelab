@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bootstraps the Mac mini as a homelab host. Safe to re-run. Run it on the mini itself:
+# Bootstraps a Mac mini as a homelab host. Safe to re-run. Run it on the mini itself:
 #   curl -fsSL https://raw.githubusercontent.com/wuguishifu/homelab/main/hosts/mini/setup.sh | bash
 # or, once the repo is cloned: bash ~/.homelab/repo/hosts/mini/setup.sh
 # Needs ~/.homelab/credentials.env first (see README.md).
@@ -28,6 +28,13 @@ EOF
   exit 1
 fi
 chmod 600 "$creds"
+
+# Which hosts/mini/overrides/<host>/ applies here. Kept in a file because macOS renames a Mac when
+# its name is taken on the network. Edit the file to change it.
+if [ ! -s "$HOMELAB_HOME/host" ]; then
+  scutil --get LocalHostName | tr '[:upper:]' '[:lower:]' > "$HOMELAB_HOME/host"
+fi
+echo "This machine is '$(cat "$HOMELAB_HOME/host")' (from $HOMELAB_HOME/host)"
 
 if [ ! -d "$HOMELAB_HOME/repo/.git" ]; then
   git clone --quiet "$REPO_URL" "$HOMELAB_HOME/repo"
