@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/finance-service@sha256:e23bcf82c1804ac91f07fc656a014116460248526bd89c22de9a92b95cd64f01
+  - ghcr.io/wuguishifu/universe/finance-service@sha256:5f2fcfecc8f5820c6368ec1266d577e6049f5352d8cb296fcdb093969b6f7918
