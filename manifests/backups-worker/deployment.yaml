@@ -7,8 +7,9 @@ metadata:
 data:
   # Straight into Deep Archive, rather than STANDARD and a lifecycle transition (a request less).
   BACKUP_STORAGE_CLASS: DEEP_ARCHIVE
-  # Memory is about BACKUP_CONCURRENCY × (BACKUP_PART_CONCURRENCY + 1) × BACKUP_PART_SIZE_MIB:
-  # 2 × 5 × 16MiB = 160MiB of buffers at most.
+  # Part buffers are BACKUP_CONCURRENCY × (BACKUP_PART_CONCURRENCY + 1) × BACKUP_PART_SIZE_MIB:
+  # 2 × 5 × 16MiB = 160MiB. The process peaks at about three times that (roughly 540MiB measured with
+  # both jobs uploading), so raise the memory limit below along with any of these.
   BACKUP_CONCURRENCY: "2"
   BACKUP_PART_SIZE_MIB: "16"
   BACKUP_PART_CONCURRENCY: "4"
@@ -60,4 +61,4 @@ spec:
               cpu: 50m
               memory: 128Mi
             limits:
-              memory: 512Mi
+              memory: 1Gi
