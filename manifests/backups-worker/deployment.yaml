@@ -32,7 +32,7 @@ spec:
       labels:
         app: backups-worker
     spec:
-      # Shutting down waits for running uploads (a big video can take minutes over Tailscale). One
+      # Shutting down waits for running uploads (a big video can take minutes). One
       # cut off is retried from the start; S3 drops its unfinished parts by the bucket's lifecycle
       # rule.
       terminationGracePeriodSeconds: 300

@@ -1,12 +1,12 @@
 # Homelab — Agent Guide
 
-This repo is a GitOps homelab running on a k3s cluster of two machines: `sol`, the server, and `luna`, a worker for side projects. ArgoCD runs on sol and watches this repo to reconcile the cluster.
+This repo is a GitOps homelab running on a k3s cluster of three machines: `sol`, the server, `luna`, a worker for side projects, and `terra`, a worker on the NAS's LAN. ArgoCD runs on sol and watches this repo to reconcile the cluster.
 
 ## Stack
 
 | Component                  | Role                                                                 |
 | -------------------------- | -------------------------------------------------------------------- |
-| k3s                        | Lightweight Kubernetes: sol (server) and luna (agent)                |
+| k3s                        | Lightweight Kubernetes: sol (server), luna and terra (agents)        |
 | Traefik                    | Ingress controller (bundled with k3s)                                |
 | cert-manager               | Automatic TLS via Let's Encrypt (Cloudflare DNS-01 challenge)        |
 | ArgoCD                     | GitOps — watches this repo, syncs everything                         |
@@ -22,9 +22,9 @@ The server is reachable over Tailscale only — no inbound ports are open. DNS f
   cert-manager, Authelia, CoreDNS, Traefik, cloudflared, the databases, Garage and Beszel.
   notifications-service stays here too, because ArgoCD's alerts go through it: on luna, luna going
   down would take out the alert saying so. Pods land on sol by default.
-- **luna** runs the side projects: analytics-service, backups-worker, clipper-service,
-  finance-service, insights-discord-bot, jankbot, janktm-service, mcp-service, media-tools,
-  memories-service, postgres-backups-service, thermo-automation, the universe-db migration Job and
+- **luna** runs the side projects: analytics-service, clipper-service, finance-service,
+  insights-discord-bot, jankbot, janktm-service, mcp-service, media-tools, memories-service,
+  postgres-backups-service, thermo-automation, the universe-db migration Job and
   webhooks-gateway-service. It has the taint `wuguishifu.dev/projects=true:NoSchedule`, so only
   pods that opt in run there. An app opts in by listing the `manifests/components/luna` component
   in its `kustomization.yaml`, which pins every Deployment and Job in it to luna and tolerates the
@@ -35,16 +35,22 @@ The server is reachable over Tailscale only — no inbound ports are open. DNS f
     - ../components/luna
   ```
 
-An app's `Application` lives under `apps/luna/` and carries a `node: luna` label (sol's apps: `apps/sol/`
-and `node: sol`), so the ArgoCD UI can filter by machine (**Labels** in the Applications sidebar,
+- **terra** (a 2018 Mac mini on Ubuntu Server) runs what moves a lot of data to or from the NAS:
+  backups-worker. It's on the NAS's LAN, which sol and luna aren't. It has the same taint as luna,
+  and apps opt in the same way with the `manifests/components/terra` component. Its disk is small
+  (113 GB), so don't put anything there that stores much. It also has Docker and a WireGuard server
+  (`wg0`) from before it joined.
+
+An app's `Application` lives under `apps/<node>/` and carries a `node: <node>` label (e.g. `apps/luna/`
+and `node: luna`), so the ArgoCD UI can filter by machine (**Labels** in the Applications sidebar,
 e.g. `node=luna`). The folder and label only describe; the component is what places the pods, so
 keep all three in step.
 
 The nodes talk to each other over Tailscale (each node's `node-ip` is its Tailscale IP and flannel
-runs on `tailscale0`), because luna isn't always on sol's LAN. That leaves pods an MTU of 1230,
+runs on `tailscale0`), because terra isn't on sol's LAN and luna isn't always. That leaves pods an MTU of 1230,
 which is too small for QUIC, so anything in a pod that speaks QUIC (cloudflared) has to use TCP. Ingress stays on sol: Traefik and
-cloudflared don't tolerate the taint, so traffic for an app on luna goes through sol and then over
-Tailscale to luna. That's one extra hop, which costs very little. A `hostPath` is per node, so an
+cloudflared don't tolerate the taint, so traffic for an app on luna or terra goes through sol and then
+over Tailscale to the node. That's one extra hop, which costs very little. A `hostPath` is per node, so an
 app that mounts one has to run on the same node as whatever fills it (media-tools and its users are
 all on luna). Joining a node is in `BOOTSTRAP.md`, "Adding a node".
 
@@ -91,15 +97,18 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       clipper-service.yaml   # universe clipper-service (finds moments in Medal clips with Gemini; uses the `universe` database)
       janktm-service.yaml    # universe janktm-service (janktm photo album and search for janktm-web; uses the `universe` database; public through the Cloudflare Tunnel)
       memories-service.yaml  # universe memories-service (memories family photo library with shared albums; uses the `universe` database; public at memories-api.wuguishifu.dev)
-      backups-worker.yaml    # universe backups-worker (copies Garage objects into AWS Deep Archive; namespace `backups`)
       postgres-backups-service.yaml # universe postgres-backups-service (hourly and daily dumps of the universe database to R2; postgres-backups.wuguishifu.dev; namespace `backups`)
       mcp-service.yaml       # universe mcp-service (MCP server for claude.ai/Claude Code; public at mcp.wuguishifu.dev)
       finance-service.yaml   # universe finance-service (Plaid; finance-web's backend; uses the `universe` database)
       webhooks-gateway-service.yaml # universe webhooks-gateway-service (fans dev webhooks out to registered dev instances; public at webhooks-gateway.wuguishifu.dev)
       insights-discord-bot.yaml # universe insights-discord-bot (indexes Discord messages for semantic search; namespace `insights`; uses the `universe` database)
+  terra/                     # Apps whose pods run on terra, on the NAS's LAN
+    homelab/
+      backups-worker.yaml    # universe backups-worker (copies Garage objects into AWS Deep Archive; namespace `backups`)
 
 manifests/                   # Kubernetes manifests applied by ArgoCD apps
   components/luna/           # Kustomize component that puts an app's Deployments and Jobs on luna
+  components/terra/          # The same for terra
   argocd-config/             # ArgoCD ingress, insecure mode, SSO (argocd-cm, argocd-rbac-cm), health checks and alerts (argocd-notifications-cm)
   coredns-config/            # coredns-custom: in-cluster rewrites for *.wuguishifu.dev names (redis, postgres, auth)
   authelia/                  # Authelia config, Deployment, tailnet Ingress and the forward-auth Middleware
@@ -183,10 +192,10 @@ The machine identity that allows the operator to authenticate with Infisical is 
 
 ## Adding a New App
 
-1. Add a Kubernetes `Application` manifest to `apps/sol/` or `apps/luna/` (by where it runs), using `destination.server: https://kubernetes.default.svc` either way
+1. Add a Kubernetes `Application` manifest to `apps/sol/`, `apps/luna/` or `apps/terra/` (by where it runs), using `destination.server: https://kubernetes.default.svc` either way
 2. Add manifests to `manifests/<app-name>/` if using files from this repo, or point directly at a Helm chart
 3. If the app needs secrets, add an `InfisicalSecret` to `manifests/infisical-secrets/` and the secret value to Infisical
-4. Label the `Application` with `node: sol` or `node: luna`, and if it's luna, add the luna component (see Nodes above)
+4. Label the `Application` with `node: sol`, `node: luna` or `node: terra`, and if it's luna or terra, add that node's component (see Nodes above)
 5. Push — ArgoCD handles the rest
 
 ## Alerts

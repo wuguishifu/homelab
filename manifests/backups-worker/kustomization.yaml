@@ -3,6 +3,7 @@ kind: Kustomization
 # Image Updater writes its digest override to .argocd-source-backups-worker.yaml alongside this.
 resources:
   - deployment.yaml
-# On luna, the side-project node (see "Nodes" in AGENTS.md).
+# On terra, which is on the NAS's LAN, so reading from Garage never crosses the internet (see "Nodes"
+# in AGENTS.md).
 components:
-  - ../components/luna
+  - ../components/terra
