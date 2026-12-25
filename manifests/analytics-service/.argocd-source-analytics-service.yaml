@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/analytics-service@sha256:ad07db32313cf6e3067f35d0cd7cfffcef6ec01c05451e8eb86e08670a2e8f4d
+  - ghcr.io/wuguishifu/universe/analytics-service@sha256:3b38bbe1b538c188dee3521feddc207f13b74243328bfc11664c5b40cec9bb63
