@@ -1,5 +1,5 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/jankbot-core@sha256:d215c1e2cbb5c1168ca56fd83049f87a2704e06a99f08ed0f7034223ba201c15
-  - ghcr.io/wuguishifu/universe/jankbot-gateway@sha256:f57b274c36a4d32f1762f105bdca908b569127b5cec26a2b5c8d32a6bad67b66
+  - ghcr.io/wuguishifu/universe/jankbot-core@sha256:621e6089496e91837d075a713e03663f85bb0a74c494ede621690cb5a9daed85
+  - ghcr.io/wuguishifu/universe/jankbot-gateway@sha256:1ca9491ed1d59fddd9f43483bd37b1cdd3675c734dabfe73e49016aeb614f89f
   - ghcr.io/wuguishifu/universe/jankbot-stitcher@sha256:6579c3cc11db61ee21d08fc061bbb6037ade5c982622379ac93731d4b637647d
