@@ -25,6 +25,11 @@ data:
     enableUserInfoGroups: true
     userInfoPath: /api/oidc/userinfo
 
+  # /api/webhook is public (see "Post-install: ArgoCD webhook" in BOOTSTRAP.md), and ArgoCD reads the
+  # whole body before checking its signature. The default is 50. A push too big for this is picked up
+  # by polling instead.
+  webhook.maxPayloadSizeMB: "5"
+
   # (ArgoCD's Lua sandbox has no string library, so messages are built with "..".)
   # The built-in Deployment and StatefulSet checks, ported from gitops-engine's
   # health_deployment.go and health_statefulset.go (v3.3; re-check them when upgrading ArgoCD), with

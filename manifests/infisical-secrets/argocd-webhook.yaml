@@ -1,0 +1,31 @@
+# The secret GitHub signs this repo's webhook with (see "Post-install: ArgoCD webhook" in
+# BOOTSTRAP.md). argocd-secret refers to it as $argocd-webhook:GITHUB_WEBHOOK_SECRET. ArgoCD only
+# resolves $secret:key references to Secrets labelled part-of: argocd; the operator copies this
+# resource's labels onto the Secret it creates.
+apiVersion: secrets.infisical.com/v1alpha1
+kind: InfisicalSecret
+metadata:
+  name: argocd-webhook
+  namespace: infisical-operator-system
+  labels:
+    app.kubernetes.io/part-of: argocd
+spec:
+  hostAPI: https://infisical.wuguishifu.dev/api
+  syncConfig:
+    resyncInterval: 60s
+
+  authentication:
+    universalAuth:
+      credentialsRef:
+        secretName: infisical-machine-identity
+        secretNamespace: infisical-operator-system
+      secretsScope:
+        projectSlug: homelab
+        envSlug: prod
+        secretsPath: /argocd/webhook
+        recursive: false
+
+  managedSecretReference:
+    secretName: argocd-webhook
+    secretNamespace: argocd
+    secretType: Opaque
