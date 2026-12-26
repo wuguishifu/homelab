@@ -226,6 +226,67 @@ The `InfisicalSecret` in `manifests/infisical-secrets/ghcr-credentials.yaml` syn
 
 ---
 
+## Post-install: ArgoCD webhook
+
+GitHub tells ArgoCD about every push to this repo, so it syncs right away. Without this, or if a
+delivery fails, ArgoCD still notices by polling every few minutes.
+
+Do these in order. Until step 3, ArgoCD accepts webhooks without checking them, so the endpoint
+shouldn't be public yet.
+
+1. **Secret:** copy a new one with `openssl rand -hex 32 | tr -d '\n' | pbcopy`, and add it in
+   Infisical:
+
+   - Project: `homelab`
+   - Environment: `prod`
+   - Path: `/argocd/webhook`
+   - Key: `GITHUB_WEBHOOK_SECRET`
+
+2. **Check it synced** (`manifests/infisical-secrets/argocd-webhook.yaml`):
+
+   ```sh
+   kubectl get secret argocd-webhook -n argocd
+   ```
+
+3. **Point ArgoCD at it.** ArgoCD only looks in `argocd-secret`, which it creates itself and isn't in
+   Git. The value is a reference that ArgoCD resolves, so keep the single quotes:
+
+   ```sh
+   kubectl patch secret argocd-secret -n argocd --type merge \
+     -p '{"stringData":{"webhook.github.secret":"$argocd-webhook:GITHUB_WEBHOOK_SECRET"}}'
+   ```
+
+4. **Make the endpoint public.** Add a public hostname on the tunnel (Cloudflare dashboard → Zero
+   Trust → Networks → Tunnels → `sol` → Public Hostname). The path is what keeps the rest of ArgoCD
+   private:
+
+   - Hostname: `argocd-webhook.wuguishifu.dev`
+   - Path: `^/api/webhook$`
+   - Service: `HTTP`, `argocd-server.argocd.svc.cluster.local:80`
+
+   The first of these should print 404 and the second 400:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://argocd-webhook.wuguishifu.dev/
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST https://argocd-webhook.wuguishifu.dev/api/webhook
+   ```
+
+5. **Add the webhook on GitHub**, with the same secret:
+
+   ```sh
+   SECRET=$(kubectl get secret argocd-webhook -n argocd -o jsonpath='{.data.GITHUB_WEBHOOK_SECRET}' | base64 -d)
+   gh api repos/wuguishifu/homelab/hooks -f name=web -F active=true -f 'events[]=push' \
+     -f 'config[url]=https://argocd-webhook.wuguishifu.dev/api/webhook' \
+     -f 'config[content_type]=json' -f "config[secret]=$SECRET" --jq .id
+   ```
+
+   Its deliveries are listed under the repo's Settings → Webhooks.
+
+To change the secret, update it in Infisical and in the GitHub webhook. ArgoCD picks up the new value
+by itself.
+
+---
+
 ## Adding a node
 
 The cluster has one server (sol) and agents: luna for side projects, and terra on the
