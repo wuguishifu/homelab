@@ -13,10 +13,10 @@ straight to the Service would skip that login, so a public route has to go throu
 mcp-service calls the Service in-cluster for its `thermo_*` tools, behind its own sign-in
 (`manifests/mcp-service/README.md`).
 
-Image Updater pins the `thermo-automation-service` image's digest, so publishing a new image
-(merging to universe `main`, or **Deploy Server App** → `projects/thermo-automation/service`)
-rolls it out. It runs as one replica with `Recreate` rollouts, since two pods would both control
-the same thermostats.
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`thermo-automation-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`). It
+runs as one replica with `Recreate` rollouts, since two pods would both control the same
+thermostats.
 
 Its tables are in the `thermo` schema of the `universe` database, created by universe-db's
 migrations (wave 4), which is why this app is in wave 5. The house, its timezone and °F/°C are

@@ -11,8 +11,8 @@ Its page is at https://postgres-backups.wuguishifu.dev, behind Authelia. It show
 against the warning, each schedule's latest and next backup with a "Run now" button, recent runs,
 and which tables are backed up. Its jobs are in Bull Board under `postgres-backups-queue`.
 
-Image Updater pins the `postgres-backups-service` image's digest, so publishing a new image (merging
-to universe `main`, or **Deploy Server App** → `platform/postgres/backups-service`) rolls it out.
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`postgres-backups-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`).
 
 ## Config
 

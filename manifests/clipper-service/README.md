@@ -21,8 +21,8 @@ It's also on the tailnet at `https://clipper-service.wuguishifu.dev` (for the ba
 universe `tools/scripts/media`), and in-cluster at
 `http://clipper-service.clipper-service.svc.cluster.local`.
 
-Image Updater pins the `clipper-service` image's digest, so publishing a new image (merging to
-universe `main`, or **Deploy Server App** → `projects/clipper/service`) rolls it out. Its tables
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`clipper-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`). Its tables
 come from universe-db's migrations (`0012_clipper`; wave 4).
 
 ffmpeg comes from `media-tools` (needs libx264 and aac; the service checks on startup). Gemini

@@ -85,7 +85,6 @@ apps/                        # ArgoCD Application resources (App-of-Apps pattern
       redash.yaml            # Redash at redash.wuguishifu.dev (uses the `redash` database)
       beszel.yaml            # Beszel resource monitoring for sol at beszel.wuguishifu.dev
       forgejo.yaml           # Forgejo private git hosting at git.wuguishifu.dev (uses the `forgejo` database)
-      mini-release-updater.yaml # CronJob that bumps hosts/mini/services/*/release to the newest universe release
   luna/                      # Apps whose pods run on luna; same cluster, so also destination: kubernetes.default.svc
     databases/
       universe-db.yaml       # Runs universe monorepo drizzle migrations on the `universe` database
@@ -132,7 +131,6 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
   redash/                    # Redash server, scheduler and worker, Service and tailnet Ingress
   beszel/                    # Beszel hub (UI + metric history) and the agent on sol's host network
   forgejo/                   # Forgejo and its backup CronJob (to the NAS's Garage)
-  mini-release-updater/      # CronJob (every minute) that commits new universe releases to hosts/mini/services/*/release
   bull-board/                # Bull Board Deployment, Service and tailnet Ingress (queue prefixes in its ConfigMap)
   databases-backup/          # Daily encrypted backup CronJob for the sensitive databases (the universe database is postgres-backups-service's)
   universe-db/               # Migration Job for the `universe` database (see its README)
@@ -144,9 +142,27 @@ hosts/                       # Machines outside Kubernetes, managed with their o
 Not everything runs in k3s: `hosts/mini/` describes services that run natively on two Mac minis
 (e.g. transcription-worker, which needs Apple Silicon's GPU). Each mini pulls this repo every
 minute and applies it, the same GitOps model as ArgoCD. Both run the same services, sharing the
-BullMQ queues; settings for just one go in `hosts/mini/overrides/<host>/`. `mini-release-updater`, a CronJob on sol,
-keeps their services on the newest universe releases, as Image Updater does for the cluster. See
-`hosts/mini/README.md`.
+BullMQ queues; settings for just one go in `hosts/mini/overrides/<host>/`. Their services are
+deployed by universe releases too (see below). See `hosts/mini/README.md`.
+
+## Deploying universe apps
+
+Merging to universe's `main` is enough. Once its **Build Server Apps** workflow has published every
+app in a release, it pushes one commit here, `build: deploy wuguishifu/universe#<PR>`, that updates:
+
+- the image digests in `manifests/*/.argocd-source-*.yaml`, which ArgoCD applies on top of each
+  app's `kustomization.yaml`
+- the release tags in `hosts/mini/services/*/release`
+
+It pushes with this repo's `universe releases` deploy key. It only updates images that are already
+pinned, so a new app needs its first `.argocd-source-<app>.yaml` written by hand (copy another
+app's); without one it runs `:latest` and releases don't roll it out. The apps in a release sync
+independently, so a service can start before the migrations released with it have run.
+
+To roll back, revert the commit. The next release that includes the app moves it forward again.
+
+Image Updater still updates the images that aren't built in universe (media-tools and
+backup-manager), through the annotations on their `Application`s.
 
 ## Sync Wave Order
 
@@ -158,7 +174,7 @@ Apps deploy in waves to respect dependencies:
 | 1    | cert-manager-config, coredns-config, postgresql, redis                                                                                                                                                                                                                                               |
 | 2    | argocd-config, infisical, infisical-operator                                                                                                                                                                                                                                                         |
 | 3    | infisical-secrets, media-tools                                                                                                                                                                                                                                                                       |
-| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev, postgresql-dev, mini-release-updater                                                                                                                   |
+| 4    | jankbot, cloudflared, universe-db, redash, beszel, authelia, forgejo, notifications-service, bull-board, webhooks-gateway-service, redis-dev, postgresql-dev                                                                                                                                         |
 | 5    | garage-webui (depends on garage), analytics-service, clipper-service, janktm-service, memories-service, backups-worker, postgres-backups-service, thermo-automation, finance-service, insights-discord-bot, and other apps that use the `universe` database, mcp-service (signs in through authelia) |
 
 ## Secrets Architecture

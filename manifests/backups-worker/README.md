@@ -18,8 +18,8 @@ It runs in the `backups` namespace, which is meant for every backups service (ba
 here once it's part of universe's `platform/backups/`). It has no HTTP server, so no Service,
 Ingress or probes.
 
-Image Updater pins the `backups-worker` image's digest, so publishing a new image (merging to
-universe `main`, or **Deploy Server App** → `platform/backups/worker`) rolls it out.
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`backups-worker` image's digest here (see "Deploying universe apps" in `AGENTS.md`).
 
 ## Secrets
 

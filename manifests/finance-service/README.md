@@ -21,8 +21,8 @@ server can't act as a user without their session. Cloudflare Access in front is 
 finance-web sends a service token (`CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` in universe
 `/projects/finance/web`).
 
-Image Updater pins the `finance-service` image's digest, so publishing a new image (merging to
-universe `main`, or **Deploy Server App** → `projects/finance/service`) rolls it out. It runs as one
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`finance-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`). It runs as one
 replica with `Recreate` rollouts, since the scheduled sync runs in the pod.
 
 Its tables are created by universe-db's migrations (`0007_finance`, `0008_finance_transactions`;
@@ -55,8 +55,8 @@ wins:
 - [ ] The secrets above are in Infisical's `prod` environment.
 - [ ] universe-db has run the finance migrations (the `universe-db-migrations` image published from
       the same universe merge).
-- [ ] The image has been built (universe merged to `main`, or **Deploy Server App** →
-      `projects/finance/service`). Until then the pod is in `ImagePullBackOff`.
+- [ ] The image has been built (universe merged to `main`). Until then the pod is in
+      `ImagePullBackOff`.
 - [ ] A public hostname on the tunnel (Cloudflare dashboard → Zero Trust → Networks → Tunnels →
       the tunnel → Public Hostname): `finance-service.wuguishifu.dev`, service `HTTP`,
       `finance-service.finance-service.svc.cluster.local:80`. Its proxied CNAME overrides the

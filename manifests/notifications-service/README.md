@@ -18,8 +18,8 @@ It's reachable from the tailnet at `https://notifications.wuguishifu.dev`, and i
 Unlike the other universe apps, it runs on sol rather than luna (no `components/luna`): ArgoCD's
 alerts go through it, so it has to outlive the node whose failure it would report.
 
-Image Updater pins the `notifications-service` image's digest, so publishing a new image (merging to
-universe `main`, or **Deploy Server App** → `platform/notifications/service`) rolls it out.
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`notifications-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`).
 
 ## Secrets
 
@@ -49,8 +49,8 @@ wins:
       `pnpm nx convex convex-app -- env set NOTIFICATIONS_CONVEX_SECRET <value> --prod`, and the same
       for `NOTIFICATIONS_DEVICE_SECRET`.
 - [ ] The secrets above are in Infisical's `prod` environment.
-- [ ] The image has been built (universe merged to `main`, or **Deploy Server App** →
-      `platform/notifications/service`). Until then the pod is in `ImagePullBackOff`.
+- [ ] The image has been built (universe merged to `main`). Until then the pod is in
+      `ImagePullBackOff`.
 
 ## Checking it
 

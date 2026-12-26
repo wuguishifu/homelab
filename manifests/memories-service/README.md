@@ -27,8 +27,8 @@ Its queues use the `memories-service-queue` prefix (in Bull Board); the ffmpeg a
 under `ffmpeg-worker-queue` and `backups-worker-queue`. Live events stay in the process, so it runs
 as one replica.
 
-Image Updater pins the `memories-service` image's digest, so publishing a new image (merging to
-universe `main`, or **Deploy Server App** → `projects/memories/service`) rolls it out. Its tables
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`memories-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`). Its tables
 come from universe-db's migrations (`0022_memories`; wave 4).
 
 ## Secrets
@@ -82,8 +82,8 @@ wins:
 - [ ] A public hostname on the tunnel (Cloudflare dashboard → Zero Trust → Networks → Tunnels →
       `sol` → Public Hostname): `memories-api.wuguishifu.dev`, service `HTTP`,
       `memories-service.memories-service.svc.cluster.local:80`, with no Access application.
-- [ ] The image has been built (universe merged to `main`, or **Deploy Server App** →
-      `projects/memories/service`). Until then the pod is in `ImagePullBackOff`.
+- [ ] The image has been built (universe merged to `main`). Until then the pod is in
+      `ImagePullBackOff`.
 
 ## Checking it
 
