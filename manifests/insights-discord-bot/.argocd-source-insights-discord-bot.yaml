@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/insights-discord-bot@sha256:321fde2c321a16d310a50156158d7db11551058e6d1f909bcf2fc54d045b5bae
+  - ghcr.io/wuguishifu/universe/insights-discord-bot@sha256:d22097bc5893d3376f309f1363b18d553be02c3d3c49fbf64701eb07f3bbe5c3

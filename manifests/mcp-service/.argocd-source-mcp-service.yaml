@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/mcp-service@sha256:027f3862abaae13fb90022775991e46ec7be8db31fad5f31625e86d24b03875b
+  - ghcr.io/wuguishifu/universe/mcp-service@sha256:2cec94cf8426b68880d6caca5c04b6855a77c3cc3746ad42151b5d378fe2d981
