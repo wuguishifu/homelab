@@ -8,10 +8,10 @@ shared Redis), as `halfvec(1024)` vectors with pgvector. The images people post 
 `discord/<message id>/<image id>/`) and embedded from there by embeddings-image-worker on the mini,
 as `halfvec(2048)` vectors. Searching is a separate app's job.
 
-Image Updater pins the `insights-discord-bot` image's digest, so publishing a new image
-(**Deploy Server App** → `projects/insights/discord-bot` in universe) rolls it out. It runs as one
-replica with `Recreate` rollouts: two pods would hold two gateway connections and index everything
-twice. On every start it catches up on messages sent while it was down.
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`insights-discord-bot` image's digest here (see "Deploying universe apps" in `AGENTS.md`). It runs
+as one replica with `Recreate` rollouts: two pods would hold two gateway connections and index
+everything twice. On every start it catches up on messages sent while it was down.
 
 Nothing has inbound traffic: the HTTP server (3015) only serves the kubelet's health probes, so
 there's no Service. Its queue prefix, `insights-discord-bot-queue`, is in Bull Board.

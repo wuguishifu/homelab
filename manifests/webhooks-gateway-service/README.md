@@ -23,8 +23,8 @@ Registrations and the forward queue (`webhooks-gateway-queue:webhooks-gateway-fo
 Board) are in the shared Redis, so the pod is stateless. A registration expires 35 seconds after
 its last heartbeat.
 
-Image Updater pins the `webhooks-gateway-service` image's digest, so publishing a new image (merging
-to universe `main`, or **Deploy Server App** → `platform/webhooks-gateway/service`) rolls it out.
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`webhooks-gateway-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`).
 
 ## Secrets
 
@@ -45,8 +45,8 @@ gateway locally and for dev instances to register with.
 ## Before the first deploy
 
 - [ ] `API_TOKEN` is in Infisical's `prod` environment at `/platform/webhooks-gateway/service`.
-- [ ] The image has been built (universe merged to `main`, or **Deploy Server App** →
-      `platform/webhooks-gateway/service`). Until then the pod is in `ImagePullBackOff`.
+- [ ] The image has been built (universe merged to `main`). Until then the pod is in
+      `ImagePullBackOff`.
 - [ ] A public hostname on the tunnel (Cloudflare dashboard → Zero Trust → Networks → Tunnels →
       the tunnel → Public Hostname): `webhooks-gateway.wuguishifu.dev`, service `HTTP`,
       `webhooks-gateway-service.webhooks-gateway-service.svc.cluster.local:80`. Its proxied CNAME

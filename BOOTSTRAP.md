@@ -215,7 +215,7 @@ sudo systemctl restart k3s
 
 ### 2. argocd-image-updater registry auth
 
-Lets the image updater query ghcr for new digests (without this, auto-update of private images silently does nothing). In Infisical, add:
+Lets the image updater query ghcr for new digests of the images that aren't built in universe (without this, auto-update of private images silently does nothing). In Infisical, add:
 
 - Environment: `prod`
 - Path: `/ghcr`

@@ -29,9 +29,9 @@ Its queues use the `janktm-service-queue` prefix (in Bull Board); the ffmpeg and
 under `ffmpeg-worker-queue` and `backups-worker-queue`. Live events stay in the process, so it runs
 as one replica.
 
-Image Updater pins the `janktm-service` image's digest, so publishing a new image (merging to
-universe `main`, or **Deploy Server App** → `projects/janktm/service`) rolls it out. Its tables
-come from universe-db's migrations (`0021_janktm_album`; wave 4).
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`janktm-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`). Its tables come
+from universe-db's migrations (`0021_janktm_album`; wave 4).
 
 ## Secrets
 

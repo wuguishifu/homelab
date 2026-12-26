@@ -5,13 +5,9 @@ The `universe` database on the shared PostgreSQL (`databases` namespace), used b
 `platform/postgres/db` there, and its drizzle migrations in `platform/postgres/utils`.
 
 This app only runs migrations. `migrate-job.yaml` is a Job that runs the `universe-db-migrations`
-image. Image Updater pins its digest, so publishing a new image (**Deploy Server App** →
-`postgres/migrations` in universe) makes the app OutOfSync, and the sync replaces the Job, which
-applies any new migrations.
-
-Image Updater normally skips an image that no pod in the app is running, and the completed Job's pod
-can be cleaned up. `migrations.force-update` in `apps/luna/databases/universe-db.yaml` makes it
-update the digest anyway.
+image. universe's release workflow pins its digest here (see "Deploying universe apps" in
+`AGENTS.md`), so a merge with new migrations makes the app OutOfSync, and the sync replaces the Job,
+which applies them.
 
 It's deliberately not a Sync hook: ArgoCD doesn't diff hooks, so an app holding only a hook always
 reads Synced and Healthy, auto-sync never fires, and the hook never runs. As a tracked resource,

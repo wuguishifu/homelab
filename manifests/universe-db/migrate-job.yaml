@@ -1,7 +1,7 @@
 # Applies the universe monorepo's drizzle migrations (platform/postgres/utils) to the universe
 # database. This is a regular resource rather than a Sync hook: ArgoCD doesn't diff hooks, so an
 # app made only of one always looks Synced and auto-sync never runs it. As a tracked resource, a new
-# image digest from Image Updater makes the app OutOfSync, and since a Job's pod template is
+# image digest from a universe release makes the app OutOfSync, and since a Job's pod template is
 # immutable, Replace + Force delete and recreate it. The app is also only Healthy once the Job has
 # completed, which is what holds back the wave-5 apps that use the database. Re-running is safe:
 # drizzle skips applied migrations, and the script holds an advisory lock while it migrates.

@@ -92,8 +92,7 @@ ConfigMaps (`jankbot-core-env`, `jankbot-stitcher-env`, `jankbot-gateway-env`), 
 
 - [ ] `convex-app` (universe `platform/convex/app`) is deployed to prod, with `RUBY_CONVEX_SECRET`
       set: `pnpm nx convex convex-app -- env set RUBY_CONVEX_SECRET <value> --prod`.
-- [ ] The images have been built (**Deploy Server App** workflow, apps `jankbot/core`,
-      `jankbot/gateway` and `jankbot/stitcher`).
+- [ ] The images have been built (universe merged to `main`).
 - [ ] The universe database has the `jankbot` schema (`universe-db` runs the migrations), and the
       recordings bucket exists in the production Garage, with a lifecycle rule expiring
       `utterances/` after a day or so (compilations are kept).

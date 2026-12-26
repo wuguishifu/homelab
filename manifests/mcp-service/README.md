@@ -22,8 +22,8 @@ device on the tailnet. After that the refresh token keeps the connection working
 (including the phone app) until it goes unused for 30 days. Codes, tokens and registered clients
 live in the shared Redis under `mcp-service:*` (tokens as hashes), so the pod is stateless.
 
-Image Updater pins the `mcp-service` image's digest, so publishing a new image (merging to
-universe `main`, or **Deploy Server App** → `platform/mcp/service`) rolls it out.
+Merging a change to universe's `main` rolls it out: the release workflow there pins the new
+`mcp-service` image's digest here (see "Deploying universe apps" in `AGENTS.md`).
 
 ## Secrets
 
@@ -48,8 +48,8 @@ URLs of the apps it has tools for.
       put the `Digest` in the homelab project's `/authelia` as `MCP_CLIENT_SECRET_DIGEST` (before
       pushing the `configuration.yml` change, or Authelia won't start) and the `Random Password` in
       universe `/platform/mcp/service` as `AUTHELIA_CLIENT_SECRET`.
-- [ ] The image has been built (universe merged to `main`, or **Deploy Server App** →
-      `platform/mcp/service`). Until then the pod is in `ImagePullBackOff`.
+- [ ] The image has been built (universe merged to `main`). Until then the pod is in
+      `ImagePullBackOff`.
 - [ ] A public hostname on the tunnel (Cloudflare dashboard → Zero Trust → Networks → Tunnels →
       the tunnel → Public Hostname): `mcp.wuguishifu.dev`, service `HTTP`,
       `mcp-service.mcp-service.svc.cluster.local:80`. Its proxied CNAME overrides the tailnet

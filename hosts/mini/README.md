@@ -15,11 +15,11 @@ about each other: each job goes to whichever worker takes it first, and if one m
 keeps going. Below, "the mini" means each of them.
 
 ```plaintext
-universe CI (build-server-app)     sol (mini-release-updater)     this repo                    the mini
-─────────────────────────────      ──────────────────────────     ─────────                    ────────
-builds <app>-vX.Y.Z image + a  ◄── every minute: newest     ──►  services/<app>/release ◄──  reconcile.sh, every minute
-release bundle (.tar.gz)           <app>-v* tag, commit bump      = "<app>-vX.Y.Z"             (launchd): pull, install,
-                                                                                                (re)start via launchd
+universe CI (Build Server Apps)      this repo                     the mini
+───────────────────────────────      ─────────                     ────────
+builds <app>-vX.Y.Z image + a   ──►  services/<app>/release   ◄──  reconcile.sh, every minute
+release bundle (.tar.gz),            = "<app>-vX.Y.Z"              (launchd): pull, install,
+then commits the new tag                                           (re)start via launchd
 ```
 
 ## How it works
@@ -51,7 +51,7 @@ machine's name, for its overrides).
 
 | File           | Purpose                                                                                   |
 | -------------- | ----------------------------------------------------------------------------------------- |
-| `release`      | Release tag to run, e.g. `transcription-worker-v0.1.0`. Kept at the newest release by mini-release-updater (see Deploying) |
+| `release`      | Release tag to run, e.g. `transcription-worker-v0.1.0`. Updated by each universe release (see Deploying) |
 | `config.env`   | Non-secret app settings. Can use `$SERVICE_DATA` (the service's data dir)                 |
 | `service.env`  | Host-side settings: Infisical location and secret paths (`INFISICAL_PATHS` for the app and `pre-start.sh`, `PRE_START_INFISICAL_PATHS` for `pre-start.sh` only), `EXIT_TIMEOUT`, `ENABLED=false` to not run it, `AUTO_UPDATE=false` to pin `release`, hook settings |
 | `Brewfile`     | System dependencies (`brew bundle`)                                                       |
@@ -76,26 +76,19 @@ one has 4.
 ## Deploying
 
 Merging to universe's main is enough. Its **Build Server Apps** workflow creates the
-`<app>-vX.Y.Z` release with the bundle attached, and within a minute **mini-release-updater**, a
-CronJob on sol (`manifests/mini-release-updater/`), commits the new tag to each
-`services/*/release` that runs that app, as `build: automatic update of <service>`. Each mini
-picks the commit up within another minute. They don't take turns, so both can be restarting a service
-at once; its jobs wait in the queue meanwhile.
+`<app>-vX.Y.Z` release with the bundle attached, then commits the new tag to each
+`services/*/release` that runs that app (see "Deploying universe apps" in `AGENTS.md`). Each mini
+picks the commit up within a minute. They don't take turns, so both can be restarting a service at
+once; its jobs wait in the queue meanwhile.
 
 - **Which app:** the one in the tag already in `release` (the tag minus `-vX.Y.Z`), so
   embeddings-image-worker, which runs `embeddings-worker-v*`, moves with embeddings-worker. A new
   service starts on whichever release you write there first.
-- **Only forward:** it never moves a service to an older version, and ignores tags that aren't
-  plain `X.Y.Z`.
-- **Rolling back or pinning:** add `AUTO_UPDATE=false` to the service's `service.env` along with
-  the older `release`, in the same commit; otherwise the updater moves it forward again within a
-  minute. Remove the line to resume updates.
-- **Credentials:** it pushes with ArgoCD Image Updater's git credentials (Infisical
-  `/argocd/image-updater`, synced by `manifests/infisical-secrets/mini-release-updater.yaml`), and
-  reads universe's tags with `git ls-remote`, which needs no token.
-- **When it fails:** check `kubectl -n mini-release-updater logs job/<latest job>`. If a push is
-  rejected because main moved, it starts over from the new main (3 tries, then the next minute's
-  run). Nothing alerts on it, so if the mini stops picking up releases, look here.
+- **Rolling back or pinning:** put the older tag in `release`. To keep the next release from moving
+  it forward again, add `AUTO_UPDATE=false` to the service's `service.env`; remove the line to
+  resume updates.
+- **When it fails:** the workflow run in universe fails, and the PR's version comment says it wasn't
+  deployed.
 
 ## Bootstrap (once per machine)
 
