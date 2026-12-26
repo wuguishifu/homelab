@@ -9,6 +9,10 @@ image. Image Updater pins its digest, so publishing a new image (**Deploy Server
 `postgres/migrations` in universe) makes the app OutOfSync, and the sync replaces the Job, which
 applies any new migrations.
 
+Image Updater normally skips an image that no pod in the app is running, and the completed Job's pod
+can be cleaned up. `migrations.force-update` in `apps/luna/databases/universe-db.yaml` makes it
+update the digest anyway.
+
 It's deliberately not a Sync hook: ArgoCD doesn't diff hooks, so an app holding only a hook always
 reads Synced and Healthy, auto-sync never fires, and the hook never runs. As a tracked resource,
 the app is only Healthy once the Job completes, so apps that use the database go in wave 5 and the
