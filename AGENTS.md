@@ -137,6 +137,7 @@ manifests/                   # Kubernetes manifests applied by ArgoCD apps
 
 hosts/                       # Machines outside Kubernetes, managed with their own pull-based reconciler
   mini/                      # The two Mac minis (M4, and `ss-mini`, an M5 Pro): services run natively under launchd (see its README)
+  linux/wifi-watchdog/       # systemd service for sol that resets a stuck Wi-Fi card, then reboots; installed by hand (see its README)
 ```
 
 Not everything runs in k3s: `hosts/mini/` describes services that run natively on two Mac minis
@@ -166,6 +167,10 @@ To roll back, revert the commit. The next release that includes the app moves it
 
 Image Updater still updates the images that aren't built in universe (media-tools and
 backup-manager), through the annotations on their `Application`s.
+
+`hosts/linux/wifi-watchdog/` is a systemd service for sol, whose Wi-Fi card sometimes gets stuck and
+takes the whole cluster offline. Nothing syncs it: after changing it, run its install command again
+(see its README).
 
 ## Sync Wave Order
 

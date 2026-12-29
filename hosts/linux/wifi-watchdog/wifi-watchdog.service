@@ -1,0 +1,11 @@
+[Unit]
+Description=Reset the Wi-Fi card, then reboot, if this machine stays offline
+After=network.target
+
+[Service]
+ExecStart=/usr/local/sbin/wifi-watchdog
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
