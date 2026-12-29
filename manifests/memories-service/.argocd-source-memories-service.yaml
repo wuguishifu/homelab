@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/memories-service@sha256:954dc173b9d33fbcfea23ed5c22bb9c683ef0def1773fb84ab96849b7a3280d4
+  - ghcr.io/wuguishifu/universe/memories-service@sha256:956a219d85bbe86621c6e3f3459ab2c1b7849f5e8c604a01c2fde1d6ba7c6b80
