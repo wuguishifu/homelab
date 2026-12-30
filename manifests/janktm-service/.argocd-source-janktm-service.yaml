@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/janktm-service@sha256:8f7259a29f151c3c4ee0e04f146dd10bbb681cb54ad85a0d104cce0daf6537d0
+  - ghcr.io/wuguishifu/universe/janktm-service@sha256:25ec332e33bbbf1c0cc0d77feb143035f33739971d1413cb70026d75382d3b9e
