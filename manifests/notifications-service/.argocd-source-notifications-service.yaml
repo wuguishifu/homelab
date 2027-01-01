@@ -1,3 +1,3 @@
 kustomize:
   images:
-  - ghcr.io/wuguishifu/universe/notifications-service@sha256:11becba60db7a08daa0c830f364602ac121700886c385ae02b6813eb6aed2bb3
+  - ghcr.io/wuguishifu/universe/notifications-service@sha256:fe07940d20f206fd062c3aa5f86a2b6743f626dc18f6c4dd4baac7de6eb780a0
